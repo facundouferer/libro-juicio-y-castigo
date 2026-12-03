@@ -50,6 +50,12 @@ body {
   text-align: justify;
   hyphens: auto;
   -webkit-hyphens: auto;
+  /* Only words of six letters or more are cut, and never leaving fewer than
+     three letters on either line. The other rules of hyphenation — no more
+     than two lines in a row, no word cut across a page, no proper noun or
+     figure — are beyond CSS in Chrome and are applied by the layout pass
+     (scripts/lib/print-layout.mjs), which marks the words to keep whole. */
+  hyphenate-limit-chars: 6 3 3;
   /* Keep options: never fewer than 3 lines alone at the foot or the top of a page. */
   orphans: 3;
   widows: 3;
@@ -118,7 +124,12 @@ section > :first-child,
 /* Paragraphs run on: a first-line indent instead of a space, so a text keeps
    every line on the grid however many paragraphs it has. */
 p { margin: 0; }
-p + p { text-indent: 5mm; }
+/* One system: every paragraph is indented except the first after a title, a
+   separator or the opening of a text. No space between paragraphs. */
+p + p,
+:is(blockquote, ul, ol) + p { text-indent: 5mm; }
+/* A word the layout pass decided not to cut. */
+.nh { hyphens: none; -webkit-hyphens: none; white-space: nowrap; }
 strong { font-weight: 700; }
 em { font-style: italic; }
 a { color: inherit; text-decoration: none; }
@@ -459,8 +470,11 @@ figure.figure figcaption .credit {
 .page-part .part-title {
   margin: 0;
   padding: 0;
-  font-size: 26pt;
-  line-height: calc(2 * var(--lh));
+  /* Parte ≥ texto ≥ crónica ≥ subtítulo: 32 / 22 / 19 / 12 pt. The title of a
+     part used to share its 26 pt with the title of the text that follows it,
+     which on two lines read as the larger of the two. */
+  font-size: 32pt;
+  line-height: calc(3 * var(--lh));
   color: var(--section-accent);
 }
 
@@ -481,7 +495,7 @@ figure.figure figcaption .credit {
   margin: 0;
   text-align: left;
 }
-.doc-head .doc-title { margin: 0 0 var(--lh); padding: 0; font-size: 26pt; line-height: calc(2 * var(--lh)); }
+.doc-head .doc-title { margin: 0 0 var(--lh); padding: 0; font-size: 22pt; line-height: calc(2 * var(--lh)); }
 .doc-head .doc-title:last-child { margin-bottom: 0; }
 /* The signature, under the title and before the first paragraph, so the voice
    is identified from the start (specs-v12, spec 02, RF-02.1). */

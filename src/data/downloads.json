@@ -6,18 +6,18 @@
       "what": "El libro completo, tamaño A5",
       "path": "/descargas/juicio-y-castigo-en-el-chaco-vol-2.pdf",
       "filename": "juicio-y-castigo-en-el-chaco-vol-2.pdf",
-      "bytes": 30471697,
-      "pages": 322
+      "bytes": 30193955,
+      "pages": 334
     },
     {
       "format": "EPUB",
       "what": "Para leer en celular o e-reader",
       "path": "/descargas/juicio-y-castigo-en-el-chaco-vol-2.epub",
       "filename": "juicio-y-castigo-en-el-chaco-vol-2.epub",
-      "bytes": 15861636,
+      "bytes": 15861346,
       "pages": 0
     }
   ],
-  "version": "1.3",
-  "generated": "2026-11-05"
+  "version": "1.4",
+  "generated": "2026-12-03"
 }

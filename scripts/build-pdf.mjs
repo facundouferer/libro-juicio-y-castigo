@@ -19,7 +19,7 @@ import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { PDFDocument, StandardFonts, rgb, PDFName, PDFNumber, PDFString, PDFArray, PDFDict } from 'pdf-lib';
+import { PDFDocument, rgb, PDFName, PDFNumber, PDFString, PDFArray, PDFDict } from 'pdf-lib';
 import { renderBook, xml } from './lib/render-book.mjs';
 import { FULL_WIDTH_IMAGES, OWN_PAGE_IMAGES, SECTIONS } from './manifest.mjs';
 import { containerFor, endSentence } from '../src/lib/image-format.mjs';
@@ -52,6 +52,15 @@ const BOX_LINES = 37;
 const BOX_PX = 666;
 /** Text box width: 148 mm less 18 mm of gutter and 13 mm of outer margin. */
 const BOX_W_MM = 117;
+/**
+ * The measure the print really sets. Chrome lays the A5 sheet out on whole
+ * pixels: 560 px wide, with the 18 mm and 13 mm margins rounded to 68 and 49 —
+ * measured on the PDF, where every justified line runs from 51.0 to 383.24 pt.
+ * The text box is therefore 443 px, 0.8 px wider than 117 mm. Simulated at
+ * 117 mm sharp, one line in a hundred broke at a different word than in the
+ * print — and with it the hyphenation the layout pass had checked.
+ */
+const SIM_W = '443px';
 /** Inner margin, outer margin: the text box sits 3 mm off-centre on each page. */
 const GUTTER_MM = 18;
 const OUTER_MM = 13;
@@ -110,28 +119,35 @@ function docHead(doc) {
   ].join('');
 }
 
+/**
+ * The faces of the book. Source Sans 3 comes as static instances, one file per
+ * weight: Chrome cannot subset a variable font into a PDF and falls back to
+ * Type 3 (glyphs drawn as procedures, no hinting), which a press RIP rasterises
+ * or rejects. A static TrueType face is embedded as a real, subset font.
+ */
+function fontFaces() {
+  return [
+    fontFace('Oswald', 500, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-500-normal.woff2'),
+    fontFace('Oswald', 600, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-600-normal.woff2'),
+    fontFace('Oswald', 700, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff2'),
+    ...[400, 600, 700].flatMap((weight) =>
+      ['normal', 'italic'].map((style) =>
+        fontFace(
+          'Source Sans 3',
+          weight,
+          style,
+          `node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-${weight}-${style}.woff2`,
+        ),
+      ),
+    ),
+  ].join('\n');
+}
+
 async function buildHtml() {
   const documents = await renderBook('print');
   const css = await readFile(path.join(ROOT, 'src', 'styles', 'print.css'), 'utf8');
   const sectionById = new Map(SECTIONS.map((s) => [s.id, s]));
-
-  const fonts = [
-    fontFace('Oswald', 500, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-500-normal.woff2'),
-    fontFace('Oswald', 600, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-600-normal.woff2'),
-    fontFace('Oswald', 700, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff2'),
-    fontFace(
-      'Source Sans 3',
-      '400 700',
-      'normal',
-      'node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2',
-    ),
-    fontFace(
-      'Source Sans 3',
-      '400 700',
-      'italic',
-      'node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-italic.woff2',
-    ),
-  ].join('\n');
+  const fonts = fontFaces();
 
   const body = [];
   /** Feeds the PDF outline in stage 3 and the printed contents page here. */
@@ -385,7 +401,7 @@ ${backHtml}
 <html lang="es-AR"><head><meta charset="utf-8" />
 <style>${fonts}</style><style>${paletteCss()}</style><style>${simCss}</style>
 <style>
-  #sim { width: ${BOX_W_MM}mm; height: ${BOX_PX}px; column-width: ${BOX_W_MM}mm; column-gap: 0; column-fill: auto; }
+  #sim { width: ${SIM_W}; height: ${BOX_PX}px; column-width: ${SIM_W}; column-gap: 0; column-fill: auto; }
   #sim > :first-child { break-before: auto !important; }
   #sim > :last-child, #sim > :last-child > :last-child { break-after: auto !important; }
 </style>
@@ -496,6 +512,40 @@ async function layoutBlocks(browser, shell, simShell, blocks) {
  * spec 03, RF-03.3). Inside a block, the plano that must sit on a recto has
  * already got its own blank from the layout pass.
  */
+/**
+ * The order the pages of a block are bound in.
+ *
+ * Chrome prints a chronicle as its text followed by its pages of figures. Left
+ * like that, a chronicle with five photographs ends in five pages of pictures
+ * in a row — an album stuck to the back of the text. The pages of figures are
+ * dealt out between the pages of text instead, evenly and in their own order,
+ * so a photograph falls near the passage it belongs to and never more than one
+ * page of figures interrupts the reading at a time. The opening page and the
+ * last page of text (which may carry a figure of its own) keep their places;
+ * a plano and the blank that gives it a recto stay at the end.
+ *
+ * Returns the printed page (zero-based, within the block) for each position.
+ */
+function plateOrder(block) {
+  const pages = block.pages;
+  const identity = Array.from({ length: pages }, (_, i) => i);
+  const layout = block.layout;
+  if (!layout || layout.pages !== pages) return identity;
+  const text = layout.textPages;
+  const movable = layout.platePages.filter((p) => p.movable).map((p) => p.col);
+  if (text < 2 || !movable.length) return identity;
+  const fixed = layout.platePages.filter((p) => !p.movable).map((p) => p.col);
+  const after = new Map();
+  movable.forEach((col, j) => {
+    const slot = Math.max(1, Math.round(((j + 1) * text) / (movable.length + 1)));
+    after.set(slot, [...(after.get(slot) ?? []), col]);
+  });
+  const order = [];
+  for (let t = 1; t <= text; t += 1) order.push(t - 1, ...(after.get(t) ?? []));
+  order.push(...fixed);
+  return order.length === pages && new Set(order).size === pages ? order : identity;
+}
+
 function planRecto(blocks, laidOut, frontPages) {
   const plan = blocks.map((block, i) => ({
     ...block,
@@ -511,6 +561,10 @@ function planRecto(blocks, laidOut, frontPages) {
     if (block.blank) page += 1;
     block.start = page;
     page += block.pages;
+    block.order = plateOrder(block);
+    /** Where each printed page of the block ends up. */
+    block.position = [];
+    block.order.forEach((col, at) => { block.position[col] = at; });
   }
   return plan;
 }
@@ -566,7 +620,7 @@ async function main() {
     for (const block of plan) {
       if (block.kind === 'part') markerPages[block.docSlug] ??= block.start - 1;
       for (const [id, col] of Object.entries(block.layout?.headingCols ?? {})) {
-        markerPages[id] ??= block.start - 1 + col;
+        markerPages[id] ??= block.start - 1 + (block.position[col] ?? col);
       }
     }
 
@@ -647,9 +701,17 @@ async function main() {
         unnumbered.add(block.start + 1);
       }
       // The blank that gives a plano its recto, inside a chronicle.
-      for (const col of block.layout?.blankCols ?? []) unnumbered.add(block.start + col);
+      for (const col of block.layout?.blankCols ?? []) unnumbered.add(block.start + (block.position[col] ?? col));
     }
-    await stamp(bytes, markerPages, outline, front, unnumbered);
+    // The binding order of the whole book: Chrome's page for every position.
+    const binding = Array.from({ length: front.length - 1 }, (_, i) => i);
+    for (const block of plan) {
+      if (block.blank) binding.push(block.start - 2);
+      for (const col of block.order) binding.push(block.start - 1 + col);
+    }
+    const movedPlates = binding.filter((from, at) => from !== at).length;
+    console.log(`Páginas de figuras intercaladas en el texto: ${plan.reduce((a, b) => a + b.order.filter((c, i) => c >= (b.layout?.textPages ?? 0) && i < b.order.length - 1 && b.order[i + 1] < (b.layout?.textPages ?? 0)).length, 0)} (${movedPlates} páginas cambian de lugar)`);
+    await stamp(browser, bytes, markerPages, outline, front, unnumbered, binding);
     reportFront(front, boxes);
     reportRecto(plan);
     reportShortPages(plan);
@@ -725,11 +787,67 @@ function reportFront(front, boxes) {
   }
 }
 
+/**
+ * The folios, as a PDF of their own: one page per page of the book, empty but
+ * for the number, set in the typeface of the book and printed by Chrome so the
+ * font is embedded like every other. (pdf-lib can only draw text with the 14
+ * standard fonts, which are never embedded — a press substitutes them.)
+ */
+async function folioOverlay(browser, pageCount, blankPages) {
+  const boxLeft = (recto) => (recto ? GUTTER_MM : OUTER_MM);
+  const sheets = [];
+  for (let n = 1; n <= pageCount; n += 1) {
+    const folio = blankPages.has(n)
+      ? ''
+      : `<p class="folio" style="left:${boxLeft(n % 2 === 1)}mm">${n}</p>`;
+    sheets.push(`<div class="sheet">${folio}</div>`);
+  }
+  const html = `<!doctype html><html lang="es-AR"><head><meta charset="utf-8" />
+<style>${fontFaces()}</style>
+<style>
+  @page { size: A5; margin: 0; }
+  body { margin: 0; }
+  .sheet { position: relative; height: 209mm; break-after: page; overflow: hidden; }
+  .sheet:last-child { break-after: auto; }
+  /* Centred on the text box, which sits 2.5 mm off the centre of the sheet. */
+  .folio {
+    position: absolute; top: ${((PAGE_H - 28.5) / 72) * 25.4}mm; width: ${BOX_W_MM}mm; margin: 0;
+    font: 400 8pt/8pt 'Source Sans 3', sans-serif; text-align: center; color: #575c63;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+</style></head><body>${sheets.join('')}</body></html>`;
+  const file = path.join(WORK, 'folios.html');
+  await writeFile(file, html, 'utf8');
+  const page = await browser.newPage({ viewport: { width: 450, height: 680 } });
+  try {
+    await page.emulateMedia({ media: 'print' });
+    await page.goto(`file://${file}`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    return await page.pdf({ format: 'A5', printBackground: true, preferCSSPageSize: true, timeout: 180_000 });
+  } finally {
+    await page.close();
+  }
+}
+
 /** Adds page numbers, the outline and the document metadata. */
-async function stamp(bytes, markerPages, outline, front, blankPages = new Set()) {
-  const pdf = await PDFDocument.load(bytes);
+async function stamp(browser, bytes, markerPages, outline, front, blankPages = new Set(), binding = null) {
+  const printed0 = await PDFDocument.load(bytes);
+  const total = printed0.getPageCount();
+  const order = binding ?? Array.from({ length: total }, (_, i) => i);
+  // The back matter follows the plan: whatever Chrome printed after the last
+  // planned page keeps its place.
+  for (let i = order.length; i < total; i += 1) order.push(i);
+  const pdf = await PDFDocument.create();
+  for (const page of await pdf.copyPages(printed0, order)) pdf.addPage(page);
   const pages = pdf.getPages();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  // A page that changes side takes the margins of its new side: the text box
+  // sits 19 px (68 − 49) nearer the gutter, which is on the other edge now.
+  const SIDE_SHIFT = (19 / 96) * 72;
+  order.forEach((from, at) => {
+    if (from % 2 === at % 2) return;
+    // `at` even is a recto (page 1 is index 0): its gutter is on the left.
+    pages[at].translateContent(at % 2 === 0 ? SIDE_SHIFT : -SIDE_SHIFT, 0);
+  });
 
   pdf.setTitle(`${BOOK.title} (${BOOK.volume}) — ${BOOK.subtitle}`);
   pdf.setSubject(`${BOOK.description} Edición ${VERSION}.`);
@@ -748,29 +866,15 @@ async function stamp(bytes, markerPages, outline, front, blankPages = new Set())
 
   // Folio = PDF page number, from the first sheet: the count never restarts and
   // the pages that print no number (blanks, half title, covers) still count.
-  let printed = 0;
-
-  for (let i = 0; i < pages.length; i += 1) {
-    // `i` is a zero-based index; the plan counts pages from one.
-    if (blankPages.has(i + 1)) continue;
-    const page = pages[i];
-    const label = String(i + 1);
-    const size = 8;
-    const width = font.widthOfTextAtSize(label, size);
-    // Centred on the text box, not on the sheet: the box sits 3 mm off-centre
-    // towards the outer edge (page 1 is a recto, so the gutter is on the left
-    // of odd pages).
-    const recto = (i + 1) % 2 === 1;
-    const centre = PAGE_W / 2 + (((recto ? GUTTER_MM - OUTER_MM : OUTER_MM - GUTTER_MM) / 25.4) * 72) / 2;
-    page.drawText(label, {
-      x: centre - width / 2,
-      y: 22,
-      size,
-      font,
-      color: rgb(0.34, 0.36, 0.39),
-    });
-    printed += 1;
+  const overlayBytes = await folioOverlay(browser, pages.length, blankPages);
+  const overlay = await PDFDocument.load(overlayBytes);
+  if (overlay.getPageCount() !== pages.length) {
+    throw new Error(`Folios: ${overlay.getPageCount()} hojas para ${pages.length} páginas`);
   }
+  const numbered = pages.map((_, i) => i).filter((i) => !blankPages.has(i + 1));
+  const sheets = await pdf.embedPdf(overlay, numbered);
+  numbered.forEach((i, k) => pages[i].drawPage(sheets[k], { x: 0, y: 0 }));
+  const printed = numbered.length;
 
   // Chrome leaks the first glyph of the contents page ("Í") into the foot
   // margin of the page before it. The margin is empty by design, so it is

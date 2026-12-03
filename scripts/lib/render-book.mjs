@@ -19,6 +19,7 @@ import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
 import { rehypeAnchorImages } from '../../src/lib/rehype-anchor-images.mjs';
 import { rehypeCronicaHeads } from '../../src/lib/rehype-cronica-heads.mjs';
+import { rehypeSplitBreaks } from '../../src/lib/rehype-split-breaks.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const BOOK_DIR = path.join(ROOT, 'src', 'content', 'book');
@@ -76,6 +77,8 @@ export async function renderBook(target) {
     // each volanta and its headline into one header and takes the volanta out
     // of the heading sequence (specs-v12, spec 04).
     .use(rehypeCronicaHeads)
+    // A forced break between two sentences of prose is a paragraph break.
+    .use(rehypeSplitBreaks)
     .use(rehypeStringify, { allowDangerousHtml: true });
 
   const files = (await readdir(BOOK_DIR)).filter((f) => f.endsWith('.md')).sort();

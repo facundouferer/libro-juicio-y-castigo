@@ -341,9 +341,8 @@ _Juicio y castigo a la Brigada: ayer y hoy — sección "Juicio y Castigo" — r
 (sin títulos: el texto corre sin subdivisiones)
 
 ## una-casa-con-historia
-_Una casa con historia — sección "Anexo informativo" — reader — 2 títulos_
+_Una casa con historia — sección "Anexo informativo" — reader — 1 títulos_
 
-- h2 `una-casa-con-historia` — UNA CASA CON HISTORIA
 - h2 `casa-por-la-memoria-1372005` — CASA POR LA MEMORIA 13.7.2005
 
 ## tribunal-partes-y-penas

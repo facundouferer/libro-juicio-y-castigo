@@ -4,16 +4,14 @@ docSlug: "una-casa-con-historia"
 order: 23
 section: "anexo"
 pageType: "reader"
-words: 861
+words: 855
 sourceFile: "section05-juicio-y-castigo/21.UNA CASA CON HISTORIA.md"
 ---
-## UNA CASA CON HISTORIA
-
 La casona de Marcelo T. de Alvear 32 es un hito en la historia y la identidad de la provincia.  
 En sus más de 100 años de existencia esta casa fue muchas cosas: vivienda familiar, oficina pública, y durante la última dictadura cívico-militar (1976 \-1983) \- sede de la Brigada de Investigaciones de la Policía de Chaco, donde funcionó un centro clandestino de detención (CCD) destinado a eliminar toda forma de oposición política y social al gobierno de facto y a sus socios del poder económico.   
 El edificio original fue construido por Gustavo Lagerheim, propietario de obrajes y aserraderos y fundador, en 1903, de la primera fábrica de tanino en la región, emplazada en Tirol. En 1907, decidió retirarse y comenzó la construcción de una vivienda familiar en Resistencia; la residencia fue inaugurada en 1910\. En el dintel de la puerta de ingreso todavía puede leerse la inscripción “G \-L 1910”. En 1955, los herederos de Lagerheim pasaron la propiedad al Gobierno provincial, que la ocupó con oficinas del Ministerio de Obras Públicas.
 
-Con el golpe de Estado de 1976 y el recrudecimiento de la represión ilegal el inmueble fue cedido a la Policía de la provincia, cuya Dirección de Investigaciones ya dirigía la persecución política desde 1975, cuando funcionaba en su sede de Juan B. Justo 473\.  Ese accionar se profundizó con el traslado de la Brigada a la casona de Marcelo T. de Alvear 32\.
+Con el golpe de Estado de 1976 y el recrudecimiento de la represión ilegal el inmueble fue cedido a la Policía de la provincia, cuya Dirección de Investigaciones ya dirigía la persecución política desde 1975, cuando funcionaba en su sede de Juan B. Justo 473\. Ese accionar se profundizó con el traslado de la Brigada a la casona de Marcelo T. de Alvear 32\.
 
 Fue así como desde abril de 1976 hasta enero/febrero de 1978, la Brigada de Investigaciones se convirtió en el epicentro del genocidio implementado en el nordeste argentino por el que pasaron detenidos políticos de toda la región.
 
@@ -32,4 +30,4 @@ En febrero de 2008, el Equipo Argentino de Antropología Forense realizó el rel
 
 Sucesivas sentencias dictadas entre 2010 y 2022 confirmaron el funcionamiento de este sitio para ejercer la represión ilegal y condenaron a varios de sus integrantes como responsables directos de torturas y desapariciones forzadas. 
 
-Hoy la Casa por la Memoria —como se la conoce habitualmente— expresa una histórica demanda de los organismos de derechos humanos: convertir el antiguo centro clandestino en un espacio de homenaje a las víctimas, construcción de memoria y defensa de los valores democráticos. La producción de la CPM Chaco es múltiple y variada de acuerdo con la orientación de cada una de sus áreas, y consiste en la realización de muestras artísticas, talleres, organización de visitas guiadas, encuentros culturales, , tareas de investigación, sistematización de información sobre las historias de vida de militantes víctimas de la represión y de documentación referida a la temática, producción de contenidos gráficos y audiovisuales, y acompañamiento a testigos en causas por delitos de lesa humanidad.
+Hoy la Casa por la Memoria —como se la conoce habitualmente— expresa una histórica demanda de los organismos de derechos humanos: convertir el antiguo centro clandestino en un espacio de homenaje a las víctimas, construcción de memoria y defensa de los valores democráticos. La producción de la CPM Chaco es múltiple y variada de acuerdo con la orientación de cada una de sus áreas, y consiste en la realización de muestras artísticas, talleres, organización de visitas guiadas, encuentros culturales, tareas de investigación, sistematización de información sobre las historias de vida de militantes víctimas de la represión y de documentación referida a la temática, producción de contenidos gráficos y audiovisuales, y acompañamiento a testigos en causas por delitos de lesa humanidad.
