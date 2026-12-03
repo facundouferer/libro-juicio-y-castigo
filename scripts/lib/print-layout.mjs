@@ -46,6 +46,8 @@ export function layoutInPage(opts) {
   // consecutive fichas pair into a row of two.
   let tail = root.querySelector('.tail-figures');
   const moved = [];
+  /** A pencil or ink portrait: the caption says so. */
+  const isDrawing = (f) => /dibujo|ilustraci[oó]n/i.test(f.querySelector('figcaption')?.textContent ?? '');
   const inline = [...root.querySelectorAll('figure.figure, .fig-module')].filter(
     (el) => !el.closest('.tail-figures') && !el.parentElement.closest('.fig-module'),
   );
@@ -65,7 +67,9 @@ export function layoutInPage(opts) {
     for (let k = 0; k < kids.length - 1; k += 1) {
       const a = kids[k];
       const b = kids[k + 1];
-      if (a.matches('figure.box-ficha') && b.matches('figure.box-ficha')) {
+      // Two portraits of the same kind sit side by side at the same width; a
+      // drawing never shares a row, or a page, with a photograph.
+      if (a.matches('figure.box-ficha') && b.matches('figure.box-ficha') && !isDrawing(a) && !isDrawing(b)) {
         const duo = document.createElement('div');
         duo.className = 'fig-module fig-duo';
         a.before(duo);
@@ -74,6 +78,20 @@ export function layoutInPage(opts) {
         duo.append(a, b);
         k += 1;
       }
+    }
+  }
+
+  // The width modules of the book (docs/version4): one image takes the full
+  // width of the text box; two share one width, side by side or stacked; never
+  // two widths on a page. So a figure outside a pair is always a full-width
+  // one — there is no half-width figure standing alone — and every drawing
+  // takes a page for itself, at the same scale wherever it appears.
+  if (tail) {
+    for (const fig of tail.querySelectorAll('figure.figure')) {
+      if (fig.closest('.fig-module')) continue;
+      if (fig.classList.contains('box-ficha')) fig.classList.replace('box-ficha', 'box-caja');
+      fig.classList.add('full-width');
+      if (isDrawing(fig)) fig.classList.add('own-page');
     }
   }
 
@@ -187,6 +205,81 @@ export function layoutInPage(opts) {
     if (rescue === 2) paragraphs.slice(-1).forEach((p) => p.classList.add('rescue-keep'));
     if (rescue === 3) paragraphs.slice(-2).forEach((p) => p.classList.add('rescue-keep'));
   }
+  // ── 2a. Hyphenation ───────────────────────────────────────────────────────
+  // Chrome hyphenates greedily and has no `hyphenate-limit-lines`. With the
+  // text in place, every word cut at a line end is found by its geometry (a
+  // word drawn in two boxes), and the ones the house rules forbid are marked
+  // `.nh` — kept whole — one at a time, re-reading the paragraph after each:
+  //   · a word cut across two pages;
+  //   · a proper noun (any capitalised word) or a figure;
+  //   · the third line in a row ending in a hyphen.
+  // Fewer hyphens mean looser word spaces; that is the trade the editor asked for.
+  const WORD = /[\p{L}\p{N}]+(?:[-‐’'][\p{L}\p{N}]+)*/gu;
+  const lineKey = (r) => colOf(r) * 1000 + Math.round((r.top - simBox.top) / lhPx);
+  const wordRange = document.createRange();
+  const cutWords = (p) => {
+    const out = [];
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement.closest('.nh')) continue;
+      for (const m of node.data.matchAll(WORD)) {
+        if (m[0].length < 6 && !/[-‐]/.test(m[0])) continue;
+        wordRange.setStart(node, m.index);
+        wordRange.setEnd(node, m.index + m[0].length);
+        const rects = wordRange.getClientRects();
+        if (rects.length < 2) continue;
+        const a = rects[0];
+        const b = rects[rects.length - 1];
+        const acrossPages = colOf(a) !== colOf(b);
+        if (!acrossPages && Math.abs(a.top - b.top) < 2) continue;
+        out.push({ node, start: m.index, end: m.index + m[0].length, text: m[0], line: lineKey(a), acrossPages });
+      }
+    }
+    return out;
+  };
+  let keptWhole = 0;
+  const fixHyphens = (p) => {
+    let changed = false;
+    for (let guard = 0; guard < 60; guard += 1) {
+      const cut = cutWords(p);
+      let target = cut.find((w) => w.acrossPages || /^\p{Lu}/u.test(w.text) || /\p{N}/u.test(w.text));
+      if (!target) {
+        let run = 0;
+        let prev = null;
+        for (const w of cut) {
+          run = prev !== null && w.line === prev + 1 ? run + 1 : 1;
+          prev = w.line;
+          if (run === 3) {
+            target = w;
+            break;
+          }
+        }
+      }
+      if (!target) break;
+      wordRange.setStart(target.node, target.start);
+      wordRange.setEnd(target.node, target.end);
+      const span = document.createElement('span');
+      span.className = 'nh';
+      wordRange.surroundContents(span);
+      keptWhole += 1;
+      changed = true;
+    }
+    return changed;
+  };
+  const prose = [...root.querySelectorAll('p, li')].filter(
+    (el) =>
+      !el.closest('.tail-figures, figure, header') &&
+      !(el.tagName === 'LI' && el.querySelector('p')) &&
+      getComputedStyle(el).hyphens === 'auto',
+  );
+  // A word kept whole moves every line after it, so the pages are read again
+  // until a whole pass changes nothing.
+  for (let pass = 0; pass < 5; pass += 1) {
+    let any = false;
+    for (const p of prose) any = fixHyphens(p) || any;
+    if (!any) break;
+  }
+
   // The author's note rests on the foot of the box: its top margin takes up
   // whatever the last paragraph leaves, so the note ends on the last baseline.
   const note = root.querySelector(':scope > aside.note-foot');
@@ -221,6 +314,9 @@ export function layoutInPage(opts) {
   const isGrid = (u) => u.classList.contains('fig-grid2x2');
   // Set by hand (OWN_PAGE_IMAGES in the manifest): alone on a page of its own.
   const isOwnPage = (u) => u.matches('figure.own-page') || !!u.querySelector('figure.own-page');
+  // A pair is two half widths, a single figure one full width: they do not mix.
+  const kind = (u) => (u.classList.contains('fig-module') ? 'module' : 'plain');
+  const sameKind = (group, u) => !group.length || kind(group[0]) === kind(u);
   const groups = [];
   let i = 0;
   const first = { units: [], lines: 0 };
@@ -229,6 +325,7 @@ export function layoutInPage(opts) {
     !isPlano(units[i]) &&
     !isGrid(units[i]) &&
     !isOwnPage(units[i]) &&
+    sameKind(first.units, units[i]) &&
     // one baseline of air between the text and the figures
     1 + first.lines + (first.units.length ? 1 : 0) + linesOf(units[i]) <= remaining
   ) {
@@ -247,7 +344,7 @@ export function layoutInPage(opts) {
       continue;
     }
     const plain = (x) => x.matches('figure.box-caja');
-    if (page && page.lines + 1 + linesOf(units[i]) <= boxLines) {
+    if (page && sameKind(page.units, u) && page.lines + 1 + linesOf(units[i]) <= boxLines) {
       page.units.push(u);
       page.lines += 1 + linesOf(units[i]);
     } else if (page && plain(u) && page.units.every(plain) && compress([...page.units, u])) {
@@ -331,7 +428,58 @@ export function layoutInPage(opts) {
     g.lines = linesNow();
     tail.style.display = 'none';
   };
-  if (tail) groups.forEach(growGroup);
+  // Stacked figures end up with one width: where a tall picture could not reach
+  // the full box, the others come down to it, so both share the same two edges.
+  const evenGroup = (g) => {
+    const imgs = g.units.filter((u) => kind(u) === 'plain').flatMap((u) => [...u.querySelectorAll('img')]);
+    if (imgs.length < 2) return;
+    tail.style.display = '';
+    const widths = imgs.map(visibleWidth);
+    const target = Math.min(...widths);
+    // Only a small difference is evened out. Bringing a full-width photograph
+    // down to the width of a narrow one would leave two stamps on an empty page.
+    if (Math.max(...widths) - target > 1.5 && target >= 0.75 * Math.max(...widths)) {
+      imgs.forEach((img) => Object.assign(img.style, { width: `${target}px`, maxWidth: '100%', maxHeight: 'none', height: '' }));
+      snapAll();
+      g.lines = g.units.reduce((a, u) => a + measureUnit(u), 0) + g.units.length - 1;
+    }
+    tail.style.display = 'none';
+  };
+  /** Stacked figures whose widths still differ: they cannot share a page. */
+  const mismatched = (g) => {
+    const imgs = g.units.filter((u) => kind(u) === 'plain').flatMap((u) => [...u.querySelectorAll('img')]);
+    if (imgs.length < 2) return false;
+    tail.style.display = '';
+    const widths = imgs.map(visibleWidth);
+    tail.style.display = 'none';
+    return Math.max(...widths) - Math.min(...widths) > 1.5;
+  };
+  const resetGroup = (g) => {
+    tail.style.display = '';
+    for (const u of g.units) {
+      for (const img of u.querySelectorAll('img')) img.style.cssText = '';
+      for (const f of [u, ...u.querySelectorAll('figure')]) f.style.width = '';
+    }
+    snapAll();
+    g.lines = g.units.reduce((a, u) => a + measureUnit(u), 0) + g.units.length - 1;
+    tail.style.display = 'none';
+  };
+  if (tail) {
+    groups.forEach(growGroup);
+    groups.forEach(evenGroup);
+    // A tall picture and a wide one on the same page end up with two widths
+    // whatever is done to them. Each then takes its own page, at full width.
+    for (let k = 0; k < groups.length; k += 1) {
+      const g = groups[k];
+      if (!mismatched(g)) continue;
+      const fresh = g.units.splice(1).map((u) => ({ units: [u], lines: linesOf(u) }));
+      groups.splice(k + 1, 0, ...fresh);
+      for (const x of [g, ...fresh]) {
+        resetGroup(x);
+        growGroup(x);
+      }
+    }
+  }
 
   // ── 4. Build the markup, with a recto for every plano ─────────────────────
   if (tail) {
@@ -340,6 +488,8 @@ export function layoutInPage(opts) {
   }
   let pageCount = textPages;
   const blankIndex = [];
+  /** Pages made of figures only, and whether each may travel into the text. */
+  const platePages = [];
   for (const g of groups) {
     if (g.plano && pageCount % 2 === 1) {
       const blank = document.createElement('div');
@@ -347,14 +497,19 @@ export function layoutInPage(opts) {
       blank.setAttribute('aria-hidden', 'true');
       tail.append(blank);
       blankIndex.push(pageCount);
+      platePages.push({ col: pageCount, movable: false });
       pageCount += 1;
     }
     const el = document.createElement('div');
     el.className = `tail-group${g.anchored ? ' is-anchored' : ' is-next-page'}`;
     if (g.anchored) {
-      // Rests on the foot of the box; a hair short so rounding never pushes it.
-      el.style.paddingTop = `${(remaining - g.lines) * lhPx - 0.25}px`;
+      // Hangs one baseline under the last line of the text, so text and image
+      // read as one block and the white of the page falls below both — never a
+      // hole between three lines of text and a photograph at the foot.
+      el.style.paddingTop = `${lhPx}px`;
     } else {
+      // A plano keeps the recto it was given, at the end of its chronicle.
+      platePages.push({ col: pageCount, movable: !g.plano });
       pageCount += 1;
     }
     for (const u of g.units) el.append(u);
@@ -399,7 +554,9 @@ export function layoutInPage(opts) {
     headingCols,
     blankCols,
     blankIndex,
+    platePages,
     moved,
+    keptWhole,
     warnings,
   };
 }

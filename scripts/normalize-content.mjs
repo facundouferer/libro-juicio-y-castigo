@@ -70,6 +70,12 @@ const FIXES = {
       from: 'realizados en Chaco entre 2010 y 2021 En ellos',
       to: 'realizados en Chaco entre 2010 y 2021. En ellos',
     },
+    // Editor's errata list (docs/version4, «ERRORES DE TXT»).
+    { from: 'Masacre de Margarita Belén (2010 11)', to: 'Masacre de Margarita Belén (2010-11)' },
+    { from: 'cada uno de ellos son partes de un todo', to: 'cada uno de ellos es parte de un todo' },
+    { from: 'y por un último un anexo final', to: 'y por último un anexo final' },
+    { from: 'EL c**osto psíquico de declarar**', to: 'El **costo psíquico de declarar**' },
+    { from: 'en lo referente a la redacción la serie', to: 'en lo referente a la redacción de la serie' },
   ],
   // Sixth editorial pass (pedido del 5 de noviembre de 2026): full stops lost
   // at the end of sentences that close on a year.
@@ -86,12 +92,22 @@ const FIXES = {
       from: 'en agosto de 2003 Todo esto',
       to: 'en agosto de 2003. Todo esto',
     },
+    // Editor's errata list (docs/version4, «ERRORES DE TXT»). The hard hyphen
+    // is a line break of the document this text was typed from.
+    { from: 'cabe recordar en 1985 la Comisión', to: 'cabe recordar que en 1985 la Comisión' },
+    { from: 'la última dicta- dura militar', to: 'la última dictadura militar' },
   ],
   'section05-juicio-y-castigo/22.PARTES Y PENAS.md': [
     {
       // "Tribunal" was split across the heading and the paragraph below it.
       from: '## CAUSA BRIGADA IITribun\n\nal: Eduardo Belforte',
       to: '## CAUSA BRIGADA II\n\nTribunal: Eduardo Belforte',
+    },
+    // The article number was left blank in the manuscript. The offence named
+    // is the one of art. 274 of the Código Penal (to be confirmed by the editor).
+    {
+      from: 'Persecución y Represión de Delincuentes (art. )',
+      to: 'Persecución y Represión de Delincuentes (art. 274)',
     },
   ],
 };
@@ -216,6 +232,33 @@ function stripLeadingHeadings(lines, count) {
   return lines.filter((line) => line !== null);
 }
 
+/**
+ * Drops a title printed twice. The document's title is set from its
+ * frontmatter; when the manuscript opens its body with the same words again —
+ * as a heading, or as a bold run-in before the first sentence — the reader
+ * meets the title two times in a row (Guía de maquetación, 7: «No se repite un
+ * título al principio del párrafo siguiente»).
+ */
+function dropRepeatedTitle(lines, title) {
+  const norm = (text) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const wanted = norm(title);
+  const i = lines.findIndex((line) => line.trim() !== '');
+  if (i < 0) return lines;
+  const heading = /^#{1,6}\s+(.*)$/.exec(lines[i]);
+  if (heading && norm(heading[1]) === wanted) return [...lines.slice(0, i), ...lines.slice(i + 1)];
+  const runIn = /^\*\*([^*]+)\*\*\s*/.exec(lines[i]);
+  if (runIn && norm(runIn[1]) === wanted) {
+    return [...lines.slice(0, i), lines[i].slice(runIn[0].length), ...lines.slice(i + 1)];
+  }
+  return lines;
+}
+
 function escapeYaml(value) {
   return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
@@ -242,9 +285,17 @@ for (const [index, entry] of ENTRIES.entries()) {
     }
     raw = raw.replace(fix.from, fix.to);
   }
+  // Spacing is typography, not prose (Guía de maquetación, 6.4): no space
+  // before a comma or a semicolon, no doubled comma, no double space inside a
+  // line. Trailing spaces are left alone — two of them are a markdown break.
+  raw = raw
+    .replace(/(\S) +([,;])/g, '$1$2')
+    .replace(/,(?:\s*,)+/g, ',')
+    .replace(/(\S) {2,}(?=\S)/g, '$1 ');
 
   let lines = raw.replace(/\r\n/g, '\n').split('\n').map(cleanHeading);
   lines = stripLeadingHeadings(lines, entry.strip);
+  lines = dropRepeatedTitle(lines, entry.title);
 
   const body = moveSignoff(
     markFootnotes(lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()),

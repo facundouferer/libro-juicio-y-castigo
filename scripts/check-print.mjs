@@ -98,7 +98,7 @@ try {
 const heights = new Map();
 for (const p of pages) for (const l of p.lines) heights.set((l.y1 - l.y0).toFixed(1), (heights.get((l.y1 - l.y0).toFixed(1)) ?? 0) + 1);
 const bodyH = Number([...heights.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0);
-const isBody = (l) => Math.abs(l.y1 - l.y0 - bodyH) < 0.25 && l.x1 - l.x0 > BOX_W * 0.35;
+const isBody = (l) => Math.abs(l.y1 - l.y0 - bodyH) < 0.25;
 const boxLeft = (n) => (n % 2 === 1 ? GUTTER : OUTER);
 const inBox = (l) => l.y1 > BOX_TOP - 2 && l.y0 < BOX_TOP + BOX_H + 2;
 
@@ -161,6 +161,8 @@ for (const p of pages) {
       runLen = contiguous || runLen === 0 ? runLen + 1 : 1;
       if (runLen === 3) F.hyphenRuns.push({ page: p.n, text: l.text.slice(-28) });
       const last = l.words.at(-1)?.text ?? '';
+      // A typed hyphen at the line end is the author's dash, not a cut word.
+      if (!/\u2010$/.test(last)) continue;
       if (/^[A-ZÁÉÍÓÚÑ]/.test(last) && l.words.length > 1 && !/[.!?…:]["”»]?$/.test(l.words.at(-2).text)) {
         F.hyphenatedProper.push({ page: p.n, text: last });
       } else if (/\d/.test(last)) F.hyphenatedProper.push({ page: p.n, text: last });
