@@ -19,7 +19,7 @@ import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
-import { PDFDocument, StandardFonts, rgb, PDFName, PDFNumber, PDFString, PDFArray, PDFDict } from 'pdf-lib';
+import { PDFDocument, rgb, PDFName, PDFNumber, PDFString, PDFArray, PDFDict } from 'pdf-lib';
 import { renderBook, xml } from './lib/render-book.mjs';
 import { FULL_WIDTH_IMAGES, OWN_PAGE_IMAGES, SECTIONS } from './manifest.mjs';
 import { containerFor, endSentence } from '../src/lib/image-format.mjs';
@@ -110,28 +110,35 @@ function docHead(doc) {
   ].join('');
 }
 
+/**
+ * The faces of the book. Source Sans 3 comes as static instances, one file per
+ * weight: Chrome cannot subset a variable font into a PDF and falls back to
+ * Type 3 (glyphs drawn as procedures, no hinting), which a press RIP rasterises
+ * or rejects. A static TrueType face is embedded as a real, subset font.
+ */
+function fontFaces() {
+  return [
+    fontFace('Oswald', 500, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-500-normal.woff2'),
+    fontFace('Oswald', 600, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-600-normal.woff2'),
+    fontFace('Oswald', 700, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff2'),
+    ...[400, 600, 700].flatMap((weight) =>
+      ['normal', 'italic'].map((style) =>
+        fontFace(
+          'Source Sans 3',
+          weight,
+          style,
+          `node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-${weight}-${style}.woff2`,
+        ),
+      ),
+    ),
+  ].join('\n');
+}
+
 async function buildHtml() {
   const documents = await renderBook('print');
   const css = await readFile(path.join(ROOT, 'src', 'styles', 'print.css'), 'utf8');
   const sectionById = new Map(SECTIONS.map((s) => [s.id, s]));
-
-  const fonts = [
-    fontFace('Oswald', 500, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-500-normal.woff2'),
-    fontFace('Oswald', 600, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-600-normal.woff2'),
-    fontFace('Oswald', 700, 'normal', 'node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff2'),
-    fontFace(
-      'Source Sans 3',
-      '400 700',
-      'normal',
-      'node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2',
-    ),
-    fontFace(
-      'Source Sans 3',
-      '400 700',
-      'italic',
-      'node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-italic.woff2',
-    ),
-  ].join('\n');
+  const fonts = fontFaces();
 
   const body = [];
   /** Feeds the PDF outline in stage 3 and the printed contents page here. */
@@ -649,7 +656,7 @@ async function main() {
       // The blank that gives a plano its recto, inside a chronicle.
       for (const col of block.layout?.blankCols ?? []) unnumbered.add(block.start + col);
     }
-    await stamp(bytes, markerPages, outline, front, unnumbered);
+    await stamp(browser, bytes, markerPages, outline, front, unnumbered);
     reportFront(front, boxes);
     reportRecto(plan);
     reportShortPages(plan);
@@ -725,11 +732,52 @@ function reportFront(front, boxes) {
   }
 }
 
+/**
+ * The folios, as a PDF of their own: one page per page of the book, empty but
+ * for the number, set in the typeface of the book and printed by Chrome so the
+ * font is embedded like every other. (pdf-lib can only draw text with the 14
+ * standard fonts, which are never embedded — a press substitutes them.)
+ */
+async function folioOverlay(browser, pageCount, blankPages) {
+  const boxLeft = (recto) => (recto ? GUTTER_MM : OUTER_MM);
+  const sheets = [];
+  for (let n = 1; n <= pageCount; n += 1) {
+    const folio = blankPages.has(n)
+      ? ''
+      : `<p class="folio" style="left:${boxLeft(n % 2 === 1)}mm">${n}</p>`;
+    sheets.push(`<div class="sheet">${folio}</div>`);
+  }
+  const html = `<!doctype html><html lang="es-AR"><head><meta charset="utf-8" />
+<style>${fontFaces()}</style>
+<style>
+  @page { size: A5; margin: 0; }
+  body { margin: 0; }
+  .sheet { position: relative; height: 209mm; break-after: page; overflow: hidden; }
+  .sheet:last-child { break-after: auto; }
+  /* Centred on the text box, which sits 2.5 mm off the centre of the sheet. */
+  .folio {
+    position: absolute; top: ${((PAGE_H - 28.5) / 72) * 25.4}mm; width: ${BOX_W_MM}mm; margin: 0;
+    font: 400 8pt/8pt 'Source Sans 3', sans-serif; text-align: center; color: #575c63;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+</style></head><body>${sheets.join('')}</body></html>`;
+  const file = path.join(WORK, 'folios.html');
+  await writeFile(file, html, 'utf8');
+  const page = await browser.newPage({ viewport: { width: 450, height: 680 } });
+  try {
+    await page.emulateMedia({ media: 'print' });
+    await page.goto(`file://${file}`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    return await page.pdf({ format: 'A5', printBackground: true, preferCSSPageSize: true, timeout: 180_000 });
+  } finally {
+    await page.close();
+  }
+}
+
 /** Adds page numbers, the outline and the document metadata. */
-async function stamp(bytes, markerPages, outline, front, blankPages = new Set()) {
+async function stamp(browser, bytes, markerPages, outline, front, blankPages = new Set()) {
   const pdf = await PDFDocument.load(bytes);
   const pages = pdf.getPages();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
 
   pdf.setTitle(`${BOOK.title} (${BOOK.volume}) — ${BOOK.subtitle}`);
   pdf.setSubject(`${BOOK.description} Edición ${VERSION}.`);
@@ -748,29 +796,15 @@ async function stamp(bytes, markerPages, outline, front, blankPages = new Set())
 
   // Folio = PDF page number, from the first sheet: the count never restarts and
   // the pages that print no number (blanks, half title, covers) still count.
-  let printed = 0;
-
-  for (let i = 0; i < pages.length; i += 1) {
-    // `i` is a zero-based index; the plan counts pages from one.
-    if (blankPages.has(i + 1)) continue;
-    const page = pages[i];
-    const label = String(i + 1);
-    const size = 8;
-    const width = font.widthOfTextAtSize(label, size);
-    // Centred on the text box, not on the sheet: the box sits 3 mm off-centre
-    // towards the outer edge (page 1 is a recto, so the gutter is on the left
-    // of odd pages).
-    const recto = (i + 1) % 2 === 1;
-    const centre = PAGE_W / 2 + (((recto ? GUTTER_MM - OUTER_MM : OUTER_MM - GUTTER_MM) / 25.4) * 72) / 2;
-    page.drawText(label, {
-      x: centre - width / 2,
-      y: 22,
-      size,
-      font,
-      color: rgb(0.34, 0.36, 0.39),
-    });
-    printed += 1;
+  const overlayBytes = await folioOverlay(browser, pages.length, blankPages);
+  const overlay = await PDFDocument.load(overlayBytes);
+  if (overlay.getPageCount() !== pages.length) {
+    throw new Error(`Folios: ${overlay.getPageCount()} hojas para ${pages.length} páginas`);
   }
+  const numbered = pages.map((_, i) => i).filter((i) => !blankPages.has(i + 1));
+  const sheets = await pdf.embedPdf(overlay, numbered);
+  numbered.forEach((i, k) => pages[i].drawPage(sheets[k], { x: 0, y: 0 }));
+  const printed = numbered.length;
 
   // Chrome leaks the first glyph of the contents page ("Í") into the foot
   // margin of the page before it. The margin is empty by design, so it is
