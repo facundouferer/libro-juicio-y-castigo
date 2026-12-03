@@ -4,7 +4,7 @@ docSlug: "tribunal-partes-y-penas"
 order: 24
 section: "anexo"
 pageType: "reader"
-words: 304
+words: 303
 sourceFile: "section05-juicio-y-castigo/22.PARTES Y PENAS.md"
 ---
 ## Tribunal y partes
@@ -17,11 +17,11 @@ Fiscalía: Carlos Martín Amad, Horacio Francisco Rodríguez, Flavio Adrián Fer
 
 Querella: Mario Federico Bosch
 
-Defensa: Juan Manuel Costilla y  Federico Martín Carniel (oficiales), Ricardo Osuna, José Cardozo, Oscar Gómez y Pedro Adolfo Mañanes
+Defensa: Juan Manuel Costilla y Federico Martín Carniel (oficiales), Ricardo Osuna, José Cardozo, Oscar Gómez y Pedro Adolfo Mañanes
 
 ## CAUSA BRIGADA II
 
-Tribunal: Eduardo Belforte ; Mario Alurralde; Juan Manuel Iglesias y Delfina Deogens
+Tribunal: Eduardo Belforte; Mario Alurralde; Juan Manuel Iglesias y Delfina Deogens
 
 Fiscalía: Carlos Amad, Diego Vigay y Patricio Sabadini
 
@@ -53,7 +53,7 @@ Privación ilegal de la libertad por parte de un funcionario público, con abuso
 
 Violación agravada por el concurso de dos o más personas (art. 119 inc. 1 y 2) 
 
-Omisión de Promover la Persecución y Represión de Delincuentes (art. ) 
+Omisión de Promover la Persecución y Represión de Delincuentes (art. 274) 
 
 Violación de los Deberes de funcionario Público (art. 249) 
 

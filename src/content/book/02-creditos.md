@@ -5,13 +5,13 @@ order: 2
 section: "inicio"
 pageType: "colophon"
 showTitle: false
-words: 267
+words: 265
 sourceFile: "section00_inicio/00c.creditos.md"
 ---
 <div class="cip">
 <p>Comisión Provincial por la Memoria Chaco</p>
-<p>Juicio y castigo en el Chaco : Vol. 2 : causas Brigada I, II y III, 2010-2026 / Gonzalo Torres... [et al.] ; autoría y edición literaria a cargo de Gonzalo Torres. - 1a ed. - Resistencia : Editorial / Imprenta a confirmar, 2026.</p>
-<p>XXX p. ; 22 x 15 cm.</p>
+<p>Juicio y castigo en el Chaco : Vol. 2 : causas Brigada I, II y III, 2010-2026 / Gonzalo Torres... [et al.]; autoría y edición literaria a cargo de Gonzalo Torres. - 1a ed. - Resistencia : Editorial / Imprenta a confirmar, 2026.</p>
+<p>XXX p.; 22 x 15 cm.</p>
 <p>ISBN [Pendiente de asignación]</p>
 <p>1. Dictadura Militar. 2. Memoria. 3. Derechos Humanos. I. Torres, Gonzalo, autor y ed. II. Título.</p>
 <p>CDD 323.0982</p>

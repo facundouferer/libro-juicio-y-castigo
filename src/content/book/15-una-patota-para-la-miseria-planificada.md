@@ -4,10 +4,10 @@ docSlug: "una-patota-para-la-miseria-planificada"
 order: 15
 section: "la-patota-de-la-brigada"
 pageType: "chapter-opening"
-words: 287
+words: 281
 sourceFile: "section04-la-patota-de-la-brigada/13. UNA PATOTA PARA LA MISERIA PLANIFICADA.md"
 ---
-**UNA PATOTA PARA LA MISERIA PLANIFICADA.** Todo modelo económico tiene en paralelo un modelo de seguridad afín. El plan sistemático de represión de la última dictadura cívico-militar fue la condición necesaria para la aplicación de un programa económico basado en el vaciamiento del Estado y la transferencia de recursos desde las clases trabajadoras hacia los sectores más concentrados del capital financiero. El resultado: debilitamiento de la estructura productiva, caída salarial generalizada y un endeudamiento monumental con la banca internacional.
+Todo modelo económico tiene en paralelo un modelo de seguridad afín. El plan sistemático de represión de la última dictadura cívico-militar fue la condición necesaria para la aplicación de un programa económico basado en el vaciamiento del Estado y la transferencia de recursos desde las clases trabajadoras hacia los sectores más concentrados del capital financiero. El resultado: debilitamiento de la estructura productiva, caída salarial generalizada y un endeudamiento monumental con la banca internacional.
 
 Con el retorno democrático, los grupos económicos que habían incentivado el genocidio se desligaron de los ejecutores directos cuando el “proceso” se volvió insostenible. Se retiraron del proyecto dictatorial, pero siguieron operando políticamente y beneficiándose de las consecuencias del programa económico, sin asumir su responsabilidad.
 

@@ -4,7 +4,7 @@ docSlug: "las-condenas"
 order: 20
 section: "juicio-y-castigo"
 pageType: "reader"
-words: 3664
+words: 3662
 sourceFile: "section05-juicio-y-castigo/18. LAS CONDENAS.md"
 ---
 # 13.12.10. BRIGADA
@@ -26,7 +26,7 @@ En relación con los crímenes del genocidio en la provincia, se vivía una etap
 
 Ese cruce de fechas convirtió la jornada en una conmemoración atípica. La Casa por la Memoria fue epicentro de una vigilia inédita, con intervenciones artísticas, teatro, música y proyecciones de documentales vinculados a la memoria y a los juicios, participación de referentes culturales y gran acompañamiento de la sociedad a la lucha de organismos de DDHH, familiares y sobrevivientes.
 
-La tapa de los diarios ese lunes 13 a nivel nacional informaba que Estudiantes se coronaba campeón del Apertura tras vencer 2-0 a Arsenal, relegando a Vélez al segundo puesto. Martín Palermo llega  a los 300 goles luego del empate de Boca con Gimnasia 1-1 en la última fecha del torneo Apertura. La venta de autos usados romperá en ese diciembre el récord histórico. La UIA y la CGT arrancan el diálogo formal de cara al “desdibujado” Pacto Social.
+La tapa de los diarios ese lunes 13 a nivel nacional informaba que Estudiantes se coronaba campeón del Apertura tras vencer 2-0 a Arsenal, relegando a Vélez al segundo puesto. Martín Palermo llega a los 300 goles luego del empate de Boca con Gimnasia 1-1 en la última fecha del torneo Apertura. La venta de autos usados romperá en ese diciembre el récord histórico. La UIA y la CGT arrancan el diálogo formal de cara al “desdibujado” Pacto Social.
 
 A nivel local además del dictado de la primera sentencia sobre crímenes de lesa humanidad, el Chaco se de emoción por el festejo de los cien años del Hospital Perrando; en la celebración el gobernador Capitanich declaró que el 11% del presupuesto del año entrante sería destinado al sistema de salud. Gremios de sectores estatales y privados se sumaron al pedido de un plus salarial de fin de año.
 
@@ -37,9 +37,9 @@ Afuera, una multitud desbordada por el optimismo copó la calle frente al tribun
 
 El juez Alonso fue expeditivo: en menos de veinte minutos leyó la primera sentencia por crímenes de lesa humanidad en el Chaco. Los 12 imputados fueron condenados por torturas cometidas en la Brigada y en la Alcaidía, con las **máximas penas** previstas, como autores penalmente responsables de torturas agravadas “por condición de perseguidos políticos de sus víctimas”, según estableció el fallo del tribunal.
 
-Al finalizar la lectura del dictamen, las imágenes fueron plenamente contrapuestas: alegría y emoción entre exdetenidos y familiares; llanto y amargura del lado de los familiares de los condenados.  Afuera otra vez, el juicio se siguió mediante una pantalla del Instituto de Cultura: gritos, música, abrazos, lágrimas de alegría y el recuerdo siempre presente.
+Al finalizar la lectura del dictamen, las imágenes fueron plenamente contrapuestas: alegría y emoción entre exdetenidos y familiares; llanto y amargura del lado de los familiares de los condenados. Afuera otra vez, el juicio se siguió mediante una pantalla del Instituto de Cultura: gritos, música, abrazos, lágrimas de alegría y el recuerdo siempre presente.
 
-A las cinco de la tarde, una muchedumbre comenzó a concentrarse en la Casa por la Memoria, epicentro de la marcha para homenajear a los caídos del 13 de diciembre de 1976 Ante el monumento a los caídos, en Ruta 11, durante el acto central de homenaje a militantes víctimas del fusilamiento clandestino la sobreviviente Mirta Clara calificó la jornada como un “día de conmoción, una jornada que marca un parteaguas en la historia del juicio y castigo en la provincia y en la región”.  “Luchamos por condenas judiciales ejemplares y por encontrar a nuestros familiares desaparecidos, y para que no vuelva a repetirse. La pena debe ser ejemplar porque no puede haber ningún policía torturando, deteniendo con total impunidad. La sentencia es importante, a pesar de que el Poder Judicial continúa siendo mafioso y siniestro”.
+A las cinco de la tarde, una muchedumbre comenzó a concentrarse en la Casa por la Memoria, epicentro de la marcha para homenajear a los caídos del 13 de diciembre de 1976 Ante el monumento a los caídos, en Ruta 11, durante el acto central de homenaje a militantes víctimas del fusilamiento clandestino la sobreviviente Mirta Clara calificó la jornada como un “día de conmoción, una jornada que marca un parteaguas en la historia del juicio y castigo en la provincia y en la región”. “Luchamos por condenas judiciales ejemplares y por encontrar a nuestros familiares desaparecidos, y para que no vuelva a repetirse. La pena debe ser ejemplar porque no puede haber ningún policía torturando, deteniendo con total impunidad. La sentencia es importante, a pesar de que el Poder Judicial continúa siendo mafioso y siniestro”.
 
 ## 31.5.18. BRIGADA II
 
@@ -49,7 +49,7 @@ En 2018, Argentina atravesaba un proceso de estancamiento económico, con caída
 
 La crisis impactó duramente en la provincia, gobernada por Domingo Peppo, que sufrió el recorte de subsidios nacionales al transporte y la energía. El Gran Resistencia superó el 40 % de pobreza y desocupación, en un escenario de paros recurrentes, cierre de comercios y encarecimiento de insumos por la volatilidad del dólar que complicaba hasta al sector agropecuario.
 
-Justamente, el año del pronunciamiento judicial en la Causa Brigada II coincidió con una jornada de máxima tensión en el Congreso de la Nación y en las calles de Resistencia y otras ciudades, en octubre y noviembre a propósito del debate por el presupuesto de ajuste ordenado por el FMI.  Además, se debatió por primera vez la legalización de la interrupción voluntaria del embarazo; rechazado en el Senado el 8 de agosto, tras ser aprobado con media sanción en Diputados luego de un debate plural durante varios meses.
+Justamente, el año del pronunciamiento judicial en la Causa Brigada II coincidió con una jornada de máxima tensión en el Congreso de la Nación y en las calles de Resistencia y otras ciudades, en octubre y noviembre a propósito del debate por el presupuesto de ajuste ordenado por el FMI. Además, se debatió por primera vez la legalización de la interrupción voluntaria del embarazo; rechazado en el Senado el 8 de agosto, tras ser aprobado con media sanción en Diputados luego de un debate plural durante varios meses.
 
 Sincronía de contrastes; un país que retrocedía en su soberanía económica bajo el tutelaje financiero externo, como había ocurrido gran parte del siglo XX, pero que lograba avanzar en el juzgamiento a la violencia genocida que en gran medida fue el brazo ejecutor de ese proyecto económico.
 
@@ -94,7 +94,7 @@ El fallo reconoció la **prisión ilegítima de menores, detenciones y torturas 
 
 La audiencia comenzó a las 8 h, cuando el presidente Quiñones ofreció a cada imputado la posibilidad de pronunciar sus “últimas palabras” antes de la lectura de la parte resolutiva. Varios declinaron; quienes hablaron repitieron lo dicho en sus ampliaciones indagatorias: agradecimientos formales al tribunal, descalificación de las denuncias y afirmaciones de inocencia. Acto seguido, Quiñones anunció que el tribunal pasaba a deliberar hasta las 14 h. En ese intervalo se realizaron los alegatos y la sentencia de la causa Chas.
 
-De este modo, la fecha de la sentencia , aniversario de la primera ronda realizada por Madres de Plaza de Mayo 44 años atrás, se incorporó al cronograma victorioso del Juicio y Castigo, junto con el 1° de octubre de 2019 y la condena en la causa Mazzoni Casco por complicidad civil, el 25 de junio de 2019 (causa Ligas Agrarias); el 31 de mayo de 2018 (Brigada II); el 26 de abril de 2013 (causa Tozzo, Masacre de Margarita Belén II); el 16 de mayo de 2011 (causa Masacre de Margarita Belén) y el 13 de diciembre de 2010 (causa Brigada I).
+De este modo, la fecha de la sentencia, aniversario de la primera ronda realizada por Madres de Plaza de Mayo 44 años atrás, se incorporó al cronograma victorioso del Juicio y Castigo, junto con el 1° de octubre de 2019 y la condena en la causa Mazzoni Casco por complicidad civil, el 25 de junio de 2019 (causa Ligas Agrarias); el 31 de mayo de 2018 (Brigada II); el 26 de abril de 2013 (causa Tozzo, Masacre de Margarita Belén II); el 16 de mayo de 2011 (causa Masacre de Margarita Belén) y el 13 de diciembre de 2010 (causa Brigada I).
 
 A continuación, la lista de condenados en los respetivos procesos judiciales:
 
@@ -153,7 +153,7 @@ Brigada III; 25 años de prisión por tormentos agravados por la condición de d
 
 Brigada I; 25 años de prisión por tormentos agravados por la condición de detenido político de la víctima (3 hechos).
 
-Brigada III; 14  años de prisión por tormentos agravados por la condición de detenido político de la víctima (4 hechos).
+Brigada III; 14 años de prisión por tormentos agravados por la condición de detenido político de la víctima (4 hechos).
 
 ### Rubén Héctor Roldán (Alcaidía):
 
@@ -171,11 +171,11 @@ Brigada: 15 años de prisión por tormentos agravados por la condición de deten
 
 Brigada: 15 años de prisión por tormentos agravados por la condición de detenido político de la víctima (1 hecho).
 
-Brigada II: 18  años de prisión por tormentos agravados por la condición de detenido político de la víctima (5 hechos) , por privación ilegítima de la libertad (4  hechos) y por desaparición forzada (2 hechos).
+Brigada II: 18 años de prisión por tormentos agravados por la condición de detenido político de la víctima (5 hechos), por privación ilegítima de la libertad (4 hechos) y por desaparición forzada (2 hechos).
 
 ### Jorge Ibarra (Policía del Chaco)
 
-Brigada II: 12 años de prisión por tormentos agravados por la condición de detenido político de la víctima (2 hechos) y  por privación ilegítima de la libertad (2 hechos).
+Brigada II: 12 años de prisión por tormentos agravados por la condición de detenido político de la víctima (2 hechos) y por privación ilegítima de la libertad (2 hechos).
 
 Brigada III; 6 años de prisión por tormentos agravados por la condición de detenido político de la víctima (2 hechos) .
 
