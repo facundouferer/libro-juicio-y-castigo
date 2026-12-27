@@ -9,7 +9,8 @@ Todo sale de las mismas fuentes, en este orden:
 
 ```
 source/content-original/ → src/content/book/ ─┬→ PDF de descarga ─┬→ páginas del libro 3D
-fotos, epígrafes, mapa, estilos ──────────────┤                   └→ PDF de imprenta
+fotos, epígrafes, mapa, estilos ──────────────┤                   ├→ PDF de imprenta
+                                              │                   └→ Draw editable de imprenta
                                               └→ EPUB
 ```
 
@@ -64,9 +65,10 @@ Después, mirar el resultado: abrir la página cambiada en `public/img/libro/p-N
 
 - Informar qué páginas cambiaron y si varió el total.
 - En un commit van juntos la fuente, `public/descargas/`, `public/img/libro/` y `src/data/`.
-- `build/` no se versiona: el PDF para la imprenta queda solo en el equipo donde se generó, en `build/imprenta/`. En otro equipo hay que correr `npm run libro`.
+- `build/` no se versiona: el PDF y el Draw editable para la imprenta quedan solo en el equipo donde se generaron, en `build/imprenta/`. En otro equipo hay que correr `npm run libro`.
 
 ## Lo que queda afuera
 
 - La tapa del libro 3D se dibuja en el sitio con los datos de `BOOK` y la foto de la fachada. El PDF de imprenta trae el interior, no esa tapa.
+- Las correcciones que alguien haga en el Draw de `build/imprenta/` no vuelven solas al libro: hay que pasarlas a la fuente. `npm run libro` conserva esa copia aparte como `…-editado-<fecha>.odg`.
 - `draw/*.odg` es una copia que se retoca a mano. No se actualiza con `npm run libro` y `npm run odg` la pisa: preguntar antes.

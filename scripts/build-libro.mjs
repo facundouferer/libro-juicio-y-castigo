@@ -1,6 +1,6 @@
 /**
  * Rebuilds the whole book from its content, in one go: the PDF, the EPUB, the
- * pages of the 3D book and the print-shop PDF.
+ * pages of the 3D book and, for the print shop, the PDF and the editable Draw.
  *
  *   npm run libro
  *
@@ -16,10 +16,10 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EDITIONS, RECORD, ROOT, fingerprint, sourcesFingerprint } from './lib/edition.mjs';
 
-const run = (script) =>
+const run = (script, ...args) =>
   new Promise((resolve, reject) => {
     const started = Date.now();
-    const child = spawn(process.execPath, [path.join('scripts', script)], { cwd: ROOT });
+    const child = spawn(process.execPath, [path.join('scripts', script), ...args], { cwd: ROOT });
     let output = '';
     child.stdout.on('data', (data) => (output += data));
     child.stderr.on('data', (data) => (output += data));
@@ -37,8 +37,13 @@ try {
   }
   const sources = await sourcesFingerprint();
   await Promise.all([run('build-pdf.mjs'), run('build-epub.mjs')]);
-  // All three read the finished PDF.
-  await Promise.all([run('build-book-pages.mjs'), run('build-imprenta.mjs'), run('build-downloads.mjs')]);
+  // All of them read what the PDF build left.
+  await Promise.all([
+    run('build-book-pages.mjs'),
+    run('build-imprenta.mjs'),
+    run('build-odg.mjs', '--imprenta'),
+    run('build-downloads.mjs'),
+  ]);
 
   if ((await sourcesFingerprint()) !== sources) throw new Error('El contenido cambió mientras se generaba el libro. Volvé a correr npm run libro.');
   const editions = {};
