@@ -1,5 +1,5 @@
 /**
- * Renders every page of the published PDF to an image for the 3D book (/libro).
+ * Renders every page of the published PDF to an image for the 3D book (home page).
  *
  * The browser never opens the PDF: each page is a JPEG the scene loads only
  * when its spread comes near. Like every other derivative, the images are

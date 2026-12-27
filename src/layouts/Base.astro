@@ -11,11 +11,9 @@ import { paletteCss, ACCENT_BASE } from '../lib/palette.mjs';
 interface Props {
   title: string;
   description?: string;
-  /** The reading-position memory and the scroll hint belong to the book only. */
-  isBook?: boolean;
 }
 
-const { title, description = BOOK.description, isBook = false } = Astro.props;
+const { title, description = BOOK.description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const cover = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/img/tapa-social.jpg`, Astro.site).href;
 ---
@@ -59,12 +57,7 @@ const cover = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/img/tapa-s
     />
   </head>
 
-  <body data-book={isBook ? 'true' : undefined}>
-    <a class="skip-link btn btn-primary" href="#contenido">Ir al contenido</a>
-    <div class="progress" aria-hidden="true"></div>
+  <body>
     <slot />
-    <script>
-      import '../scripts/book.ts';
-    </script>
   </body>
 </html>
