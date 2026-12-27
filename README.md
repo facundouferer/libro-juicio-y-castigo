@@ -10,7 +10,7 @@ El sitio es una sola página: el libro en 3D sobre una mesa, que se hojea como e
 
 ## Cómo está armado
 
-El PDF y el EPUB salen del **mismo markdown**, con el **mismo anclaje de imágenes**. El sitio muestra las páginas del PDF: si una crónica cambia, hay que regenerar las dos ediciones y correr `npm run pages`.
+El PDF y el EPUB salen del **mismo markdown**, con el **mismo anclaje de imágenes**. El sitio muestra las páginas del PDF: si una crónica cambia, `npm run libro` regenera todo junto.
 
 ```
 src/content/book/*.md ─┬─→ scripts/build-pdf.mjs   → PDF A5 ─→ npm run pages → el libro 3D (el sitio)
@@ -43,7 +43,7 @@ La validación es estricta: un título que no existe se rechaza, y cuando dos im
 npm run revision
 ```
 
-Corregir un anclaje es editar su entrada en `scripts/proposed-anchors.json` y volver a correr `npm run map`. El mapa se regenera entero, de forma reproducible.
+Corregir un anclaje es editar su entrada en `scripts/proposed-anchors.json` y volver a correr `npm run map`. El mapa se regenera entero y el reparto depende del largo de los textos, así que **puede mover otras fotos ya aprobadas**: hay que revisar el diff antes de aceptarlo.
 
 ---
 
@@ -87,7 +87,10 @@ npm run dev
 npm run build          # Astro
 npm run check          # verifica que no falte ningún asset ni ninguna imagen
 
-# Las ediciones descargables
+# Después de cualquier cambio de contenido, fotos o maqueta
+npm run libro          # PDF, EPUB, libro 3D e imprenta: siempre la misma edición
+
+# Cada edición por separado (npm run check falla si no coinciden)
 npm run pdf            # A5, 300+ páginas, con folios e índice interno
 npm run epub           # EPUB 3 reflowable
 npm run downloads      # registra el peso real de ambos en downloads.json
