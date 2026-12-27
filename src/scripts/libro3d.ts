@@ -1,14 +1,15 @@
 /**
  * The 3D book (home page).
  *
- * A hardcover lies on a wooden table. The camera finds its cover, the cover
- * opens on the first page of the PDF and the camera rises to a top view where
- * a spread reads at full size. A click on the right page turns it forward, a
- * click on the left page turns it back.
+ * A room with a wall of books and a desk under a lamp. The camera goes to the
+ * bookcase, the book leaves its shelf, shows its cover and travels to the desk;
+ * there it opens on the first page of the PDF and the camera rises to a top
+ * view where a spread reads at full size. A click on the right page turns it
+ * forward, a click on the left page turns it back.
  *
  * Only two pages are ever drawn flat — the spread in view — plus the sheet that
  * is turning. The stacks under them are boxes whose height follows the reading
- * position, so 314 pages cost two textures and a few draw calls.
+ * position, so 334 pages cost two textures and a few draw calls.
  *
  * Leaves: leaf 0 is the front cover (outside: the cover, inside: endpaper);
  * leaf i (1…N) carries PDF page 2i−1 on its front and 2i on its back. `turned`
@@ -53,25 +54,58 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#1b1410');
-scene.fog = new THREE.Fog('#1b1410', 6, 14);
+scene.background = new THREE.Color('#120d0a');
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 80);
-// Pushes the fog back while the camera is far away in the opening shot.
-let fogShift = 0;
 
-scene.add(new THREE.HemisphereLight('#fff4e0', '#3a2a1c', 1.15));
-const sun = new THREE.DirectionalLight('#fff1dc', 2.1);
-sun.position.set(-1.6, 4.2, 1.8);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -2.5;
-sun.shadow.camera.right = 2.5;
-sun.shadow.camera.top = 2.5;
-sun.shadow.camera.bottom = -2.5;
-sun.shadow.bias = -0.0004;
-sun.shadow.radius = 4;
-scene.add(sun);
+// Two moods: the dim room of the opening, where the lamp does the work, and the
+// even light a page needs to be read. `setMood` goes from one to the other.
+const ambient = new THREE.HemisphereLight('#fff4e0', '#3a2a1c', 1);
+const fill = new THREE.DirectionalLight('#fff1dc', 0);
+fill.position.set(1.6, 4.2, 1.8);
+scene.add(ambient, fill);
+
+/** The desk lamp: the only light aimed at the book. */
+const lampLight = new THREE.SpotLight('#ffe2b4', 1, 0, 0.56, 0.7, 0);
+lampLight.castShadow = true;
+lampLight.shadow.mapSize.set(2048, 2048);
+lampLight.shadow.camera.near = 0.6;
+lampLight.shadow.camera.far = 14;
+lampLight.shadow.bias = -0.0006;
+lampLight.shadow.radius = 5;
+scene.add(lampLight, lampLight.target);
+
+/** The glow the shade lets out around it. */
+const lampGlow = new THREE.PointLight('#ffc27a', 1, 9, 1.8);
+scene.add(lampGlow);
+
+/** A warm wash over the bookcase, from the ceiling. */
+const shelfLight = new THREE.SpotLight('#ffdcb0', 4.2, 0, 0.9, 0.9, 0);
+shelfLight.position.set(0, 11.5, 4);
+shelfLight.target.position.set(0, 3, -12);
+shelfLight.castShadow = true;
+shelfLight.shadow.mapSize.set(2048, 2048);
+shelfLight.shadow.camera.near = 4;
+shelfLight.shadow.camera.far = 32;
+shelfLight.shadow.bias = -0.0008;
+shelfLight.shadow.radius = 3;
+scene.add(shelfLight, shelfLight.target);
+
+function setMood(reading: number) {
+  const mix = (a: number, b: number) => a + (b - a) * reading;
+  ambient.intensity = mix(0.95, 1.15);
+  fill.intensity = mix(0.25, 1.5);
+  shelfLight.intensity = mix(4.2, 0); // out of sight by then, and it would shade the page
+  lampLight.intensity = mix(5.2, 0.45);
+  lampGlow.intensity = mix(5, 0.25);
+}
+
+/** Repeatable randomness: the shelves look the same on every visit. */
+let seed = 7;
+const random = () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
 
 // ── The table: procedural wood, no download ─────────────────────────────────
 
@@ -82,7 +116,7 @@ function woodTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d')!;
   const img = ctx.createImageData(size, size);
   // Cheap 1D value noise, enough to wobble the grain.
-  const rnd = Array.from({ length: 512 }, () => Math.random());
+  const rnd = Array.from({ length: 512 }, random);
   const noise = (t: number) => {
     const i = Math.floor(t);
     const f = t - i;
@@ -122,8 +156,7 @@ function woodTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-// A whole desk (a page is ~15 cm, so ~125 × 83 cm and 75 cm high) in a dark,
-// empty room. Its top is wide enough that no edge shows in the top view, even
+// A whole desk (a page is ~15 cm, so ~125 × 83 cm and 75 cm high). Its top is wide enough that no edge shows in the top view, even
 // fully zoomed out and panned.
 const DESK_W = 8.4;
 const DESK_D = 5.6;
@@ -146,6 +179,7 @@ const deskWood = new THREE.MeshStandardMaterial({ map: woodMap, color: '#9a8068'
 const deskBox = (w: number, h: number, d: number, x: number, y: number, z: number) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), deskWood);
   m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
   scene.add(m);
 };
 // The slab under the top surface, the apron and four legs.
@@ -159,14 +193,182 @@ const APRON = 0.55;
 for (const sz of [-1, 1]) deskBox(2 * legX, APRON, 0.1, 0, -TOP_T - APRON / 2, sz * (legZ + LEG / 2 - 0.05));
 for (const sx of [-1, 1]) deskBox(0.1, APRON, 2 * legZ, sx * (legX + LEG / 2 - 0.05), -TOP_T - APRON / 2, 0);
 
-// The floor, barely lit, so the desk stands somewhere and the room fades out.
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(60, 60),
-  new THREE.MeshStandardMaterial({ color: '#2a1f18', roughness: 0.95, metalness: 0 }),
-);
+// ── The room: floor, walls and a wall of books ──────────────────────────────
+
+const ROOM_W = 32;
+const ROOM_TOP = 13.4;
+const WALL_Z = -12;
+const FRONT_Z = 14; // the side walls stop here; the camera stands outside
+
+const plane = (w: number, h: number, mat: THREE.Material) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+};
+const floorMap = woodMap.clone();
+floorMap.repeat.set(4, 4);
+const floor = plane(60, 60, new THREE.MeshStandardMaterial({ map: floorMap, color: '#6d5644', roughness: 0.8 }));
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -DESK_H;
-scene.add(floor);
+
+const wallMat = new THREE.MeshStandardMaterial({ color: '#2f3a33', roughness: 0.95 });
+const roomH = ROOM_TOP + DESK_H;
+const wallY = (ROOM_TOP - DESK_H) / 2;
+plane(ROOM_W, roomH, wallMat).position.set(0, wallY, WALL_Z);
+for (const side of [-1, 1]) {
+  const wall = plane(FRONT_Z - WALL_Z, roomH, wallMat);
+  wall.position.set((side * ROOM_W) / 2, wallY, (FRONT_Z + WALL_Z) / 2);
+  wall.rotation.y = (-side * Math.PI) / 2;
+}
+
+// The bookcase covers the back wall, floor to ceiling.
+const COLS = 7;
+const ROWS = 7;
+const CASE_W = 30.8;
+const CASE_D = 2;
+const CELL_W = CASE_W / COLS;
+const PLINTH = 0.6;
+const CELL_H = (roomH - PLINTH - 0.5) / ROWS;
+const SHELF_T = 0.14;
+const CASE_FRONT = WALL_Z + CASE_D;
+const shelfTop = (row: number) => -DESK_H + PLINTH + row * CELL_H + SHELF_T / 2;
+
+const caseWood = new THREE.MeshStandardMaterial({ map: woodMap, color: '#7a5a44', roughness: 0.65 });
+const caseBox = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), caseWood);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+};
+const caseZ = WALL_Z + CASE_D / 2;
+caseBox(CASE_W + 0.3, PLINTH, CASE_D + 0.2, 0, -DESK_H + PLINTH / 2, caseZ);
+caseBox(CASE_W + 0.5, 0.5, CASE_D + 0.4, 0, ROOM_TOP - 0.25, caseZ); // cornice
+for (let row = 0; row <= ROWS; row += 1) caseBox(CASE_W, SHELF_T, CASE_D, 0, -DESK_H + PLINTH + row * CELL_H, caseZ);
+for (let col = 0; col <= COLS; col += 1) caseBox(0.2, roomH - 0.5, CASE_D + 0.08, -CASE_W / 2 + col * CELL_W, wallY - 0.25, caseZ);
+
+// Where the book of the site waits, at eye level in the middle column.
+const HOME_ROW = 3;
+const HOME_X = 0.9;
+const HOME_GAP = BOARD * 2 + BLOCK + 0.03;
+
+/** A plain cloth or leather spine with its bands; the instance gives the colour. */
+function spineTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  const round = ctx.createLinearGradient(0, 0, 64, 0);
+  round.addColorStop(0, '#8a8a8a');
+  round.addColorStop(0.5, '#ffffff');
+  round.addColorStop(1, '#8a8a8a');
+  ctx.fillStyle = round;
+  ctx.fillRect(0, 0, 64, 512);
+  ctx.fillStyle = 'rgba(255, 214, 130, 0.9)';
+  for (const y of [38, 48, 150, 452, 462]) ctx.fillRect(0, y, 64, 4);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillRect(0, 60, 64, 84);
+  ctx.fillStyle = 'rgba(255, 224, 160, 0.85)';
+  for (const [y, w] of [[78, 40], [94, 32], [110, 40]]) ctx.fillRect((64 - w) / 2, y, w, 6); // a title, unreadable
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+{
+  const CLOTH = ['#5b2a22', '#6e3b24', '#3f2a1f', '#7a5a34', '#2f4034', '#4a4a3a', '#8a6b45', '#54202a', '#3a3530', '#9a8560', '#6a2f1c', '#2d3338'];
+  const books: Array<{ m: THREE.Matrix4; color: THREE.Color }> = [];
+  const place = (w: number, h: number, d: number, x: number, y: number, tilt = 0) => {
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, CASE_FRONT - 0.18 - random() * 0.14 - d / 2),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt),
+      new THREE.Vector3(w, h, d),
+    );
+    const color = new THREE.Color(CLOTH[Math.floor(random() * CLOTH.length)]).multiplyScalar(0.8 + random() * 0.7);
+    books.push({ m, color });
+  };
+  for (let row = 0; row < ROWS; row += 1) {
+    for (let col = 0; col < COLS; col += 1) {
+      const y = shelfTop(row);
+      const from = -CASE_W / 2 + col * CELL_W + 0.14;
+      const to = from + CELL_W - 0.28;
+      const home = row === HOME_ROW && HOME_X > from && HOME_X < to;
+      const end = home ? to : to - (random() < 0.45 ? 0.3 + random() * 1.1 : 0);
+      let x = from;
+      // Books come in sets of similar height, as on a real shelf.
+      let h = 1.4;
+      let run = 0;
+      while (x < end - 0.12) {
+        if (run === 0) {
+          run = 2 + Math.floor(random() * 6);
+          h = 1.3 + random() * 0.62;
+        }
+        run -= 1;
+        const w = Math.min(0.13 + random() * 0.24, end - x);
+        if (home && x + w > HOME_X - HOME_GAP / 2 && x < HOME_X + HOME_GAP / 2) {
+          x = HOME_X + HOME_GAP / 2;
+          continue;
+        }
+        const tall = h + (random() - 0.5) * 0.08;
+        place(w - 0.012, tall, 1 + random() * 0.3, x + w / 2, y + tall / 2);
+        x += w;
+      }
+      // The last one leans on the rest where the shelf is not full.
+      if (to - x > 0.75) {
+        const tilt = 0.24;
+        place(0.2, 1.45, 1.1, x + 0.1 + 0.725 * Math.sin(tilt) + 0.02, y + 0.725 * Math.cos(tilt) + 0.1 * Math.sin(tilt), tilt);
+      }
+    }
+  }
+  const plain = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  const spineMat = new THREE.MeshStandardMaterial({ map: spineTexture(), roughness: 0.6 });
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), [plain, plain, plain, plain, spineMat, plain], books.length);
+  books.forEach(({ m, color }, i) => {
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, color);
+  });
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+// ── The lamp, at the back left of the desk, out of the reading view ─────────
+
+{
+  const brass = new THREE.MeshStandardMaterial({ color: '#b08a4a', roughness: 0.35, metalness: 0.75 });
+  const head = new THREE.Vector3(-2.35, 2.55, -1.35);
+  const aim = new THREE.Vector3(0, 0, 0).sub(head).normalize();
+
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.08, 40), brass);
+  foot.position.set(-3.15, 0.04, -1.9);
+  const neck = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-3.15, 0.06, -1.9),
+    new THREE.Vector3(-3.2, 1.7, -1.93),
+    new THREE.Vector3(-2.95, 2.75, -1.75),
+    head.clone().addScaledVector(aim, -0.3),
+  ]);
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(neck, 40, 0.045, 12), brass);
+  foot.castShadow = stem.castShadow = true;
+
+  const shade = new THREE.Group();
+  const cone = new THREE.CylinderGeometry(0.16, 0.52, 0.56, 48, 1, true);
+  const outside = new THREE.Mesh(cone, new THREE.MeshStandardMaterial({ color: '#2c6650', roughness: 0.35, metalness: 0.2 }));
+  const inside = new THREE.Mesh(
+    cone,
+    new THREE.MeshStandardMaterial({ color: '#fff0d0', emissive: '#ffc676', emissiveIntensity: 0.55, side: THREE.BackSide }),
+  );
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 32), brass);
+  cap.position.y = 0.3;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), new THREE.MeshBasicMaterial({ color: '#fffaf0', toneMapped: false }));
+  bulb.position.y = -0.08;
+  shade.add(outside, inside, cap, bulb);
+  shade.position.copy(head);
+  shade.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), aim);
+  scene.add(foot, stem, shade);
+
+  lampLight.position.copy(head);
+  lampGlow.position.copy(head).addScaledVector(aim, 0.5);
+}
 
 // ── The cover, drawn from the site's own cover ──────────────────────────────
 
@@ -405,8 +607,18 @@ function makeSheet() {
   return { group, geometry, front, back, frontMesh: f };
 }
 
+/**
+ * What moves the book around the room: it turns about the centre of the closed
+ * book. Resting on the desk it adds nothing, so all the reading code can go on
+ * placing `book` as if it lay directly on the table.
+ */
+const THICK = BOARD * 2 + BLOCK;
+const carrier = new THREE.Group();
+carrier.rotation.order = 'YXZ';
+scene.add(carrier);
 const book = new THREE.Group();
-scene.add(book);
+book.position.y = -THICK / 2;
+carrier.add(book);
 
 const edgeMat = new THREE.MeshStandardMaterial({ color: PAPER_EDGE, roughness: 0.95 });
 const boardMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.55 });
@@ -422,6 +634,30 @@ const frontBoard = box(boardMat); // under the left stack once the cover is open
 const rightBlock = box(edgeMat);
 const leftBlock = box(edgeMat);
 const spine = box(boardMat);
+/** The title on the spine, which is all the shelf shows of the book. */
+const spineFace = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.55 });
+spine.material = [boardMat, spineFace, boardMat, boardMat, boardMat, boardMat];
+async function paintSpine() {
+  await document.fonts.load('700 60px Oswald');
+  const c = document.createElement('canvas');
+  c.width = 1600;
+  c.height = Math.round((c.width * THICK) / (H + 2 * OVERHANG));
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${c.height * 0.62}px Oswald`;
+  ctx.fillText((root.dataset.title ?? '').toUpperCase(), 70, c.height * 0.54);
+  ctx.textAlign = 'right';
+  ctx.fillText((root.dataset.volume ?? '').toUpperCase(), c.width - 70, c.height * 0.54);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  spineFace.map = tex;
+  spineFace.color.set('#ffffff');
+  spineFace.needsUpdate = true;
+}
 
 /** The two pages lying flat — the spread being read. */
 const right = makeSheet();
@@ -434,16 +670,17 @@ turning.group.visible = false;
 
 const blockOf = (leaves: number) => (Math.max(0, leaves) / (LEAVES - 1)) * BLOCK;
 
-function placeBlocks(leftLeaves: number, rightLeaves: number, coverOpen: boolean) {
+function placeBlocks(leftLeaves: number, rightLeaves: number, coverOpen: boolean, closed = false) {
   const hl = blockOf(leftLeaves);
   const hr = blockOf(rightLeaves);
   const bw = W + OVERHANG;
   const bh = H + 2 * OVERHANG;
   backBoard.scale.set(bw, BOARD, bh);
   backBoard.position.set(bw / 2, BOARD / 2, 0);
-  frontBoard.visible = coverOpen;
+  // Closed, the front board lies on top of the pages, under the cover's art.
+  frontBoard.visible = coverOpen || closed;
   frontBoard.scale.set(bw, BOARD, bh);
-  frontBoard.position.set(-bw / 2, BOARD / 2, 0);
+  frontBoard.position.set(closed ? bw / 2 : -bw / 2, closed ? BOARD * 1.5 + BLOCK : BOARD / 2, 0);
   rightBlock.visible = hr > 0.0005;
   rightBlock.scale.set(W, Math.max(hr, 0.0005), H);
   rightBlock.position.set(W / 2, BOARD + hr / 2, 0);
@@ -470,7 +707,7 @@ const rightLeaves = () => LEAVES - 1 - leftLeaves();
 
 function layout() {
   const coverOpen = turned > 0;
-  const { hl, hr } = placeBlocks(leftLeaves(), rightLeaves(), coverOpen);
+  const { hl, hr } = placeBlocks(leftLeaves(), rightLeaves(), coverOpen, !coverOpen);
   // Closed: the cover lies on top of the whole block.
   right.group.position.y = coverOpen ? BOARD + hr + 0.001 : BOARD * 2 + BLOCK + 0.001;
   left.group.position.y = BOARD + hl + 0.001;
@@ -496,12 +733,15 @@ function updateLabel() {
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
+/** Set when the reader skips the opening: every movement ends at once. */
+let skipping = false;
+
 function tween(ms: number, step: (k: number) => void): Promise<void> {
   if (reduceMotion) ms = Math.min(ms, 1);
   return new Promise((resolve) => {
     const t0 = performance.now();
     const tick = (now: number) => {
-      const k = Math.min(1, (now - t0) / ms);
+      const k = skipping ? 1 : Math.min(1, Math.max(0, now - t0) / ms);
       step(ease(k));
       if (k < 1) requestAnimationFrame(tick);
       else resolve();
@@ -509,6 +749,8 @@ function tween(ms: number, step: (k: number) => void): Promise<void> {
     requestAnimationFrame(tick);
   });
 }
+
+const pause = (ms: number) => tween(ms, () => {});
 
 /** Turns one leaf: forward (right → left) or back (left → right). */
 async function turn(dir: 1 | -1, ms = 900) {
@@ -588,7 +830,7 @@ function topView() {
   };
 }
 function coverView() {
-  const d = fit(W, H) * 1.05;
+  const d = fit(W, H) * (portrait() ? 1.25 : 1.05);
   return {
     // The closed book is centred on the origin (book.position.x = −W/2).
     pos: new THREE.Vector3(0.35, d * 0.55, d * 0.75),
@@ -596,17 +838,28 @@ function coverView() {
     up: new THREE.Vector3(0, 1, 0),
   };
 }
-function farView() {
-  const v = coverView();
-  return { pos: v.pos.clone().multiplyScalar(2.1).add(new THREE.Vector3(1.2, 0.6, 0)), target: v.target, up: v.up };
+
+/** The establishing shot: the desk under its lamp and the books behind it. */
+function roomView() {
+  const s = Math.max(1, (1.6 / camera.aspect) ** 0.45); // step back on narrow screens
+  return {
+    pos: new THREE.Vector3(4.6 * s, 4.6 * s, 17 * s),
+    target: new THREE.Vector3(0, 1.1, -5),
+    up: new THREE.Vector3(0, 1, 0),
+  };
 }
 
-/** The establishing shot: the whole desk, standing in the dark room. */
-function wideView() {
-  const s = Math.max(1, (1.6 / camera.aspect) ** 0.7); // step back further on narrow screens
+/** The book's centre in its place on the shelf, spine out. */
+const HOME = new THREE.Vector3(HOME_X, shelfTop(HOME_ROW) + H / 2 + OVERHANG, CASE_FRONT - 0.12 - W / 2);
+/** Where it stops to show its cover. */
+const HELD = new THREE.Vector3(HOME_X, HOME.y + 0.1, CASE_FRONT + 1.5);
+
+/** In front of the shelf, close enough to read the spine. */
+function shelfView() {
+  const d = Math.min(8, fit(W * 1.7, H * 1.7));
   return {
-    pos: new THREE.Vector3(6 * s, 3.2 * s, 17 * s),
-    target: new THREE.Vector3(0, -DESK_H * 0.5, 0),
+    pos: new THREE.Vector3(HOME_X + 0.7, HOME.y + 0.35, HELD.z + d),
+    target: new THREE.Vector3(HOME_X, HOME.y, HOME.z),
     up: new THREE.Vector3(0, 1, 0),
   };
 }
@@ -633,20 +886,45 @@ function moveCamera(to: View, ms: number) {
   });
 }
 
-/**
- * Dolly from the establishing shot to the cover along one smooth curve that
- * passes through the old starting point, so the last stretch is the original
- * approach. The fog recedes with the camera and is back to normal at the cover.
- */
-function approach(ms: number) {
-  const views = [wideView(), farView(), coverView()];
-  const pos = new THREE.CatmullRomCurve3(views.map((v) => v.pos), false, 'centripetal');
-  const target = new THREE.CatmullRomCurve3(views.map((v) => v.target), false, 'centripetal');
-  const shift0 = views[0].pos.distanceTo(views[2].pos);
+/** A smooth curve through a few points. */
+const path = (...points: THREE.Vector3[]) => new THREE.CatmullRomCurve3(points, false, 'centripetal');
+
+/** From the whole room to the shelf, over the desk. */
+function goToShelf(ms: number) {
+  const from = roomView();
+  const to = shelfView();
+  const over = new THREE.Vector3(2.6, 4.3, (from.pos.z + to.pos.z) / 2);
+  const pos = path(from.pos, over, to.pos);
   return tween(ms, (k) => {
     pos.getPoint(k, camera.position);
-    target.getPoint(k, look);
-    fogShift = shift0 * (1 - k);
+    look.lerpVectors(from.target, to.target, k);
+  });
+}
+
+/** The book slides off the shelf and turns to show its cover. */
+async function takeBook() {
+  const out = HOME.clone().setZ(HELD.z);
+  await tween(1200, (k) => carrier.position.lerpVectors(HOME, out, k));
+  const look0 = look.clone();
+  await tween(1300, (k) => {
+    carrier.position.lerpVectors(out, HELD, k);
+    carrier.rotation.y = (Math.PI / 2) * (1 - k);
+    look.lerpVectors(look0, HELD, k);
+  });
+}
+
+/** The camera backs away to the desk with the book after it, and it lies down. */
+function bringToDesk(ms: number) {
+  const rest = new THREE.Vector3(0, THICK / 2, 0);
+  const end = coverView();
+  const bookPath = path(HELD, new THREE.Vector3(0.6, 3.5, -5), new THREE.Vector3(0.1, 1.5, -0.9), rest);
+  const camPath = path(camera.position.clone(), new THREE.Vector3(1.6, 4.4, Math.max(1.5, end.pos.z)), end.pos);
+  return tween(ms, (k) => {
+    bookPath.getPoint(k, carrier.position);
+    carrier.rotation.x = (Math.PI / 2) * (1 - THREE.MathUtils.smoothstep(k, 0.35, 1));
+    camPath.getPoint(k, camera.position);
+    // Eyes on the book all the way, settling on the framing of the cover.
+    look.lerpVectors(carrier.position, end.target, THREE.MathUtils.smoothstep(k, 0.6, 1));
   });
 }
 
@@ -770,7 +1048,7 @@ new ResizeObserver(() => {
 }).observe(canvas);
 resize();
 
-if (import.meta.env.DEV) Object.assign(window, { __libro: { camera, scene, renderer, book, look } });
+if (import.meta.env.DEV) Object.assign(window, { __libro: { camera, scene, renderer, book, carrier, look } });
 
 renderer.setAnimationLoop(() => {
   if (follow) {
@@ -780,9 +1058,6 @@ renderer.setAnimationLoop(() => {
     look.lerp(v.target, k);
     up.copy(v.up);
   }
-  const fog = scene.fog as THREE.Fog;
-  fog.near = 6 + fogShift;
-  fog.far = 14 + fogShift;
   camera.up.copy(up);
   camera.lookAt(look);
   renderer.render(scene, camera);
@@ -790,34 +1065,51 @@ renderer.setAnimationLoop(() => {
 
 // ── The opening sequence ────────────────────────────────────────────────────
 
-// Closed, the book sits centred on its cover; open, on its spine.
+// Closed, the book is centred on its cover; open, on its spine.
 book.position.x = -W / 2;
+carrier.position.copy(HOME);
+carrier.rotation.set(Math.PI / 2, Math.PI / 2, 0); // upright, spine to the room
+setMood(0);
 layout();
-setView(wideView());
-fogShift = wideView().pos.distanceTo(coverView().pos);
+setView(roomView());
 
-coverTexture()
-  .then((tex) => {
-    coverTex = tex;
-    layout();
-  })
-  .catch(() => layout())
-  .finally(async () => {
-    root.classList.add('is-ready');
-    pageTexture(1);
-    // The camera takes in the room, then comes down to the cover…
-    await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 900));
-    await approach(4600);
-    await new Promise((r) => setTimeout(r, reduceMotion ? 0 : 700));
-    // …the cover opens on page 1 while the book slides to its spine…
-    const slide = tween(1500, (k) => {
-      book.position.x = -W / 2 + (W / 2) * k;
-    });
-    const rise = moveCamera(topView(), 1900);
-    await turn(1, 1000);
-    await Promise.all([slide, rise]);
-    opened = true;
-    follow = true;
-    lastAspect = camera.aspect;
-    root.classList.add('is-open');
+const skip = document.getElementById('libro-skip')!;
+skip.addEventListener('click', () => {
+  skipping = true;
+});
+
+Promise.all([
+  coverTexture().then(
+    (tex) => {
+      coverTex = tex;
+      layout();
+    },
+    () => {}, // a plain cover is better than no book
+  ),
+  paintSpine().catch(() => {}),
+]).then(async () => {
+  root.classList.add('is-ready');
+  pageTexture(1);
+  // The room, the shelf, the book in front of the camera, and the desk…
+  await pause(1300);
+  await goToShelf(4200);
+  await pause(300);
+  await takeBook();
+  await pause(700);
+  await bringToDesk(3600);
+  await pause(500);
+  // …where the cover opens on page 1 while the book slides to its spine.
+  const slide = tween(1500, (k) => {
+    book.position.x = -W / 2 + (W / 2) * k;
   });
+  const light = tween(1900, setMood);
+  const rise = moveCamera(topView(), 1900);
+  await turn(1, 1000);
+  await Promise.all([slide, light, rise]);
+  skipping = false;
+  opened = true;
+  follow = true;
+  shelfLight.shadow.autoUpdate = false; // nothing moves over there any more
+  lastAspect = camera.aspect;
+  root.classList.add('is-open');
+});

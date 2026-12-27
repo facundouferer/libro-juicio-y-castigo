@@ -94,6 +94,9 @@ npm run libro          # PDF, EPUB, libro 3D e imprenta: siempre la misma edici�
 npm run pdf            # A5, 300+ páginas, con folios e índice interno
 npm run epub           # EPUB 3 reflowable
 npm run downloads      # registra el peso real de ambos en downloads.json
+
+# La edición para retocar el diseño (después de npm run pdf)
+npm run odg            # el libro completo como dibujo de LibreOffice Draw
 ```
 
 `npm run shots` levanta capturas del sitio en `build/shots/` para revisión visual.
@@ -115,6 +118,24 @@ Lo pagina **Chrome**, no un polyfill: su motor resuelve viudas, huérfanas y cor
 ### PDF de imprenta
 
 `npm run pdf:imprenta` (después de `npm run pdf`) toma el PDF final y escribe `build/imprenta/juicio-y-castigo-en-el-chaco-vol-2-imprenta.pdf`, que no se publica: cada página va sobre una hoja de 174 × 236 mm con el corte A5 (`TrimBox`), 3 mm de sangrado (`BleedBox`) y marcas de corte de 0,25 pt en negro registro fuera del sangrado; al final agrega blancos hasta que el total sea múltiplo de 16. El contenido no se escala. El PDF de descarga sigue siendo A5 limpio.
+
+El archivo sale como **PDF/X-4** (lo exporta Ghostscript: `brew install ghostscript`): todo el color pasa a CMYK con el perfil de la condición de impresión incrustado como intención de salida, y el texto y los grises neutros van solo en tinta negra. Por defecto el perfil es FOGRA39 (offset sobre papel estucado), que se descarga una vez del registro del ICC a `build/icc/`. Si la imprenta pide otro: `IMPRENTA_ICC=/ruta/perfil.icc IMPRENTA_CONDICION="FOGRA47" npm run pdf:imprenta`.
+
+### Medir el PDF
+
+`node scripts/check-print.mjs [archivo.pdf]` mide el PDF construido (con poppler: `pdffonts`, `pdfinfo`, `pdftotext`, `pdftohtml`) contra los criterios del editor: fuentes Type 3 o sin incrustar, corte y sangrado, total múltiplo de 16, renglones fuera de retícula, tramos de 3 o más guiones seguidos, páginas que terminan en palabra cortada, nombres propios cortados, párrafos sin sangría, renglones sueltos, páginas en blanco o por debajo del 60 % y anchos de imagen dispares. Cada hallazgo lleva su página; `--verbose` los lista todos y `--json salida.json` los guarda.
+
+### Edición para LibreOffice Draw
+
+`npm run odg` (después de `npm run pdf`) escribe `draw/juicio-y-castigo-en-el-chaco-vol-2.odg`, que no se publica: el libro completo, una página de Draw por página del PDF, para seguir retocando el diseño a mano. El archivo lleva adentro todo lo que necesita: las fotos y las tipografías (Source Sans 3 y Oswald, ambas con licencia SIL Open Font).
+
+- El texto corrido de cada página es una sola caja por tramo de párrafos consecutivos: es continuo y se reacomoda al editarlo. Draw no encadena cajas entre páginas, así que el texto no pasa solo de una página a la siguiente.
+- Cada foto es una imagen suelta; filetes y recuadros son líneas y rectángulos.
+- El folio es un campo de número de página: acompaña a las páginas si se agregan, se quitan o se reordenan.
+- Las páginas usan dos páginas maestras, `Recto` y `Verso`, con los márgenes espejados del libro.
+- Los cortes de línea son los del PDF: donde Chrome partió una palabra, el texto lleva un guion opcional. LibreOffice mide la tipografía apenas distinto, de modo que en unas pocas páginas (17 de 322 con LibreOffice 26.8) alguna palabra cambia de renglón dentro de su párrafo.
+
+Lo que se retoque en Draw no vuelve al sitio, al PDF ni al EPUB, que se siguen armando desde `src/`.
 
 ## El EPUB
 
@@ -157,6 +178,7 @@ src/
   styles/                  cpm.css (design system) · book.css (sitio) · print.css (A5)
 scripts/                   Normalización, epígrafes, mapa, imágenes, PDF, EPUB
 public/descargas/          El PDF y el EPUB que se descargan desde el sitio
+draw/                      La edición para LibreOffice Draw (npm run odg)
 ```
 
 ---
