@@ -45,8 +45,8 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.origin || format('https://{0}.github.io', github.repository_owner) }}
         run: npm run build
 
-      - name: Verificar que no falte ninguna imagen
-        run: node scripts/check-build.mjs
+      - name: Verificar los assets y que las ediciones coincidan
+        run: npm run check
 
       - uses: actions/upload-pages-artifact@v3
         with:

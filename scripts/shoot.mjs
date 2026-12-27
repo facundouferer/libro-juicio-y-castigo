@@ -16,19 +16,8 @@ const OUT = path.join(ROOT, 'build', 'shots');
 const BASE = process.argv[2] ?? 'http://localhost:4321';
 
 const SHOTS = [
-  { name: '01-landing', url: '/', width: 1440, height: 900, scrollTo: 0 },
-  { name: '02-contratapa', url: '/', width: 1440, height: 900, scrollTo: 1.0 },
-  { name: '03-split-reader', url: '/', width: 1440, height: 900, anchor: '.reader .prose h2' },
-  { name: '04-cronica-con-imagen', url: '/', width: 1440, height: 900, anchor: '#la-degradación-total-del-ser' },
-  { name: '05-apertura-capitulo', url: '/', width: 1440, height: 900, anchor: '#en-el-lugar-sin-limites' },
-  { name: '06-interludio', url: '/', width: 1440, height: 900, anchor: '#chachi' },
-  { name: '07-contenido-modal', url: '/', width: 1440, height: 900, click: '#btn-contents' },
-  { name: '08-descargar-modal', url: '/', width: 1440, height: 900, click: '#btn-download' },
-  { name: '09-colofon', url: '/', width: 1440, height: 900, anchor: '.colophon' },
-  { name: '10-edificio', url: '/edificio', width: 1440, height: 900, scrollTo: 0 },
-  { name: '11-edificio-grid', url: '/edificio', width: 1440, height: 900, anchor: '#los-planos' },
-  { name: '12-movil-lectura', url: '/', width: 390, height: 844, anchor: '#la-degradación-total-del-ser' },
-  { name: '13-movil-landing', url: '/', width: 390, height: 844, scrollTo: 0 },
+  { name: '01-libro', url: '/', width: 1440, height: 900 },
+  { name: '02-movil-libro', url: '/', width: 390, height: 844 },
 ];
 
 await mkdir(OUT, { recursive: true });

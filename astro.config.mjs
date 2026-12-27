@@ -1,7 +1,5 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import { rehypeAnchorImages } from './src/lib/rehype-anchor-images.mjs';
-import { rehypeCronicaHeads } from './src/lib/rehype-cronica-heads.mjs';
 
 /**
  * GitHub Pages serves a project site from /<repo>/, so both `site` and `base`
@@ -19,8 +17,6 @@ export default defineConfig({
   trailingSlash: 'ignore',
   output: 'static',
   build: {
-    // The book is one long document; inlining its stylesheet saves the extra
-    // round trip before first paint on the landing.
     inlineStylesheets: 'auto',
     format: 'directory',
   },
@@ -30,12 +26,7 @@ export default defineConfig({
     // 105 archival scans would blow the CI budget on every deploy.
     service: { entrypoint: 'astro/assets/services/noop' },
   },
-  markdown: {
-    smartypants: false,
-    shikiConfig: { theme: 'github-light' },
-    // Runs after Astro's own heading-slug pass, so every heading already has
-    // the id the image map targets.
-    rehypePlugins: [rehypeAnchorImages, rehypeCronicaHeads],
-  },
+  // The 3D book lived at /libro before it became the home page.
+  redirects: { '/libro': `${base.replace(/\/+$/, '')}/` },
   devToolbar: { enabled: false },
 });

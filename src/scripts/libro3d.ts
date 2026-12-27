@@ -1,5 +1,5 @@
 /**
- * The 3D book (/libro).
+ * The 3D book (home page).
  *
  * A hardcover lies on a wooden table. The camera finds its cover, the cover
  * opens on the first page of the PDF and the camera rises to a top view where

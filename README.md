@@ -4,38 +4,20 @@ Sitio web del libro **Juicio y Castigo en el Chaco (Vol II) — Causa Brigada I,
 
 Comisión Provincial por la Memoria — Chaco.
 
-El sitio se lee como el libro: una sola página, de la tapa al final del anexo, en un solo scroll. Desde ahí se descarga el mismo contenido en PDF A5 y en EPUB.
+El sitio es una sola página: el libro en 3D sobre una mesa, que se hojea como el impreso. Desde ahí se descarga en PDF A5 y en EPUB.
 
 ---
 
 ## Cómo está armado
 
-Tres ediciones salen del **mismo markdown**, con el **mismo anclaje de imágenes**: el sitio, el PDF y el EPUB. Si una crónica cambia, cambian las tres.
+El PDF y el EPUB salen del **mismo markdown**, con el **mismo anclaje de imágenes**. El sitio muestra las páginas del PDF: si una crónica cambia, `npm run libro` regenera todo junto.
 
 ```
-src/content/book/*.md ─┬─→ Astro          → dist/            (el sitio)
-                       ├─→ scripts/build-pdf.mjs   → PDF A5
+src/content/book/*.md ─┬─→ scripts/build-pdf.mjs   → PDF A5 ─→ npm run pages → el libro 3D (el sitio)
                        └─→ scripts/build-epub.mjs  → EPUB
 ```
 
-Lo que las une es `src/lib/rehype-anchor-images.mjs`, el plugin que inserta cada fotografía junto al párrafo que ilustra. Los tres destinos lo usan; solo cambia qué markup emite para una imagen.
-
-### Los tres tipos de página
-
-| Tipo | Dónde se usa | Qué hace |
-|---|---|---|
-| `landing` | La tapa | Imagen a sangre completa, el título encima, se va hacia arriba al scrollear |
-| `chapter-opening` | Apertura de cada parte | Fotografía arriba con borde curvo, número de parte y título con banda. En el PDF la imagen ocupa la primera página y el texto la segunda |
-| `reader` | Las crónicas | El split reader: placa fija a la izquierda, texto que scrollea a la derecha |
-| `interlude` | Las viñetas entre bloques | Retrato o cita a página completa sobre fondo tintado |
-
-### El split reader
-
-La placa de la izquierda muestra la fotografía anclada al título que estás leyendo. Cuando ese título no tiene imagen, la placa queda vacía en el color del fondo — así lo pide la especificación.
-
-Un título largo sostiene una **secuencia** de imágenes: la placa va pasando de una a otra a medida que scrolleás. Por eso las figuras se distribuyen entre los párrafos y no se apilan bajo el título.
-
-En celular la placa desaparece y cada imagen aparece en línea, debajo del título al que pertenece. El epígrafe se ve al tocarla.
+Lo que las une es `src/lib/rehype-anchor-images.mjs`, el plugin que inserta cada fotografía junto al párrafo que ilustra. Los dos destinos lo usan; solo cambia qué markup emite para una imagen.
 
 ---
 
@@ -48,7 +30,7 @@ El anclaje se construyó leyendo las crónicas y cruzando cada epígrafe con el 
 ```
 scripts/proposed-anchors.json   ← las propuestas, con su razonamiento
         ↓  scripts/build-image-map.mjs   (valida, resuelve conflictos)
-src/data/image-map.json         ← el mapa que consumen las tres ediciones
+src/data/image-map.json         ← el mapa que consumen el PDF y el EPUB
 ```
 
 La validación es estricta: un título que no existe se rechaza, y cuando dos imágenes reclaman el mismo título la de menor confianza se corre al título libre más cercano del mismo documento antes de darse por vencida.
@@ -61,7 +43,7 @@ La validación es estricta: un título que no existe se rechaza, y cuando dos im
 npm run revision
 ```
 
-Corregir un anclaje es editar su entrada en `scripts/proposed-anchors.json` y volver a correr `npm run map`. El mapa se regenera entero, de forma reproducible.
+Corregir un anclaje es editar su entrada en `scripts/proposed-anchors.json` y volver a correr `npm run map`. El mapa se regenera entero y el reparto depende del largo de los textos, así que **puede mover otras fotos ya aprobadas**: hay que revisar el diff antes de aceptarlo.
 
 ---
 
@@ -95,20 +77,23 @@ Son: `002, 005, 027, 053, 055, 077, 078, 098`. Si aparecieran originales de mejo
 npm install
 
 # Preparar el contenido (una vez, o cuando cambie el material)
-npm run normalize      # los .md originales → colección de Astro con frontmatter
+npm run normalize      # los .md originales → src/content/book con frontmatter
 npm run captions       # epigrafes-images-contenido.md → captions.json
 npm run map            # las propuestas de anclaje → image-map.json
 npm run images         # 278 MB de originales → todos los derivados
 
 # Desarrollo
 npm run dev
-npm run build          # Astro + índice de Pagefind
+npm run build          # Astro
 npm run check          # verifica que no falte ningún asset ni ninguna imagen
 
-# Las ediciones descargables
+# Después de cualquier cambio de contenido, fotos o maqueta
+npm run libro          # PDF, EPUB, libro 3D e imprenta: siempre la misma edición
+
+# Cada edición por separado (npm run check falla si no coinciden)
 npm run pdf            # A5, 300+ páginas, con folios e índice interno
 npm run epub           # EPUB 3 reflowable
-npm run downloads      # registra el peso real de ambos en el panel de descarga
+npm run downloads      # registra el peso real de ambos en downloads.json
 ```
 
 `npm run shots` levanta capturas del sitio en `build/shots/` para revisión visual.
@@ -143,7 +128,7 @@ Incluye documento de navegación EPUB 3, `toc.ncx` para lectores viejos y metada
 
 El texto alternativo de cada fotografía es **el epígrafe que escribió el archivo**. Nada se describe por conjetura: una imagen sin epígrafe se declara decorativa en lugar de inventarle una descripción. Son fotografías de víctimas y de represores en un libro sobre terrorismo de Estado; describir de más sería afirmar cosas que nadie afirmó.
 
-El sitio se lee entero sin JavaScript. Lo que el script agrega es la placa fija, los dos paneles, el visor de imágenes y la memoria de lectura.
+El libro 3D necesita JavaScript y WebGL. Sin WebGL, el sitio ofrece el PDF y el EPUB.
 
 ---
 
@@ -166,18 +151,18 @@ src/
   data/                    Todo lo generado: mapa de imágenes, epígrafes, índices
   images/content/          105 originales de archivo (278 MB, no se publican)
   edificio/                19 planos y modelos 3D de la ex Brigada
-  components/              Las cuatro maquetas, los tres modales, los controles
-  lib/                     El plugin de anclaje y el acceso a los datos
-  scripts/book.ts          El comportamiento del cliente
+  components/              Los íconos
+  lib/                     El plugin de anclaje, la paleta y la configuración
+  scripts/libro3d.ts       La escena del libro 3D
   styles/                  cpm.css (design system) · book.css (sitio) · print.css (A5)
 scripts/                   Normalización, epígrafes, mapa, imágenes, PDF, EPUB
-public/descargas/          El PDF y el EPUB que sirve el botón Descargar
+public/descargas/          El PDF y el EPUB que se descargan desde el sitio
 ```
 
 ---
 
 ## Pendiente
 
-- **Los 19 planos del edificio no tienen epígrafe.** La sección `/edificio` está construida y los rotula con el nombre con que cada archivo llegó al acervo, marcado como *epígrafe pendiente*. Faltan los textos de la CPM.
+- **Los 19 planos del edificio no tienen epígrafe.** El sitio ya no los muestra; los originales siguen en `src/edificio/`.
 - **Créditos y legales**: ISBN, colofón y licencia. El colofón ya lista los créditos fotográficos derivados de los propios epígrafes; 32 de 105 imágenes no tienen crédito asentado en el archivo.
 - **La lista de revisión editorial** de los anclajes de imagen (`npm run revision`).

@@ -895,6 +895,8 @@ async function stamp(browser, bytes, markerPages, outline, front, blankPages = n
 
   const out = await pdf.save({ useObjectStreams: true });
   await writeFile(OUT, out);
+  // The working folder also keeps the finished file: raw.pdf has no folios.
+  await writeFile(path.join(WORK, path.basename(OUT)), out);
   const pageCount = pages.length;
   console.log(`Números de página estampados: ${printed}`);
   console.log(`Marcadores en el índice interno: ${refs.length}`);
