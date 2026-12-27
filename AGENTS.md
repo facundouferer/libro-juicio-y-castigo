@@ -4,7 +4,7 @@ Instrucciones para cualquier agente de IA que trabaje en este proyecto. Es el ú
 
 ## Regla principal: una sola edición
 
-El libro 3D del sitio, el PDF que se descarga (`public/descargas/`, con copia idéntica en `build/pdf/`), el EPUB y el PDF de imprenta (`build/imprenta/`) son siempre el mismo libro.
+El libro 3D del sitio, el PDF que se descarga (`public/descargas/`, con copia idéntica en `build/pdf/`), el EPUB y los archivos de imprenta (`build/imprenta/`: el PDF y el Draw editable) son siempre el mismo libro.
 
 Ante **cualquier** cambio de textos, fotos, epígrafes o maqueta:
 

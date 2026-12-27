@@ -837,6 +837,9 @@ async function stamp(browser, bytes, markerPages, outline, front, blankPages = n
   // The back matter follows the plan: whatever Chrome printed after the last
   // planned page keeps its place.
   for (let i = order.length; i < total; i += 1) order.push(i);
+  // For the Draw edition, which starts from libro.html and has to bind the same
+  // way: the printed page behind each position, and the pages without a folio.
+  await writeFile(path.join(WORK, 'orden.json'), JSON.stringify({ order, unnumbered: [...blankPages] }));
   const pdf = await PDFDocument.create();
   for (const page of await pdf.copyPages(printed0, order)) pdf.addPage(page);
   const pages = pdf.getPages();

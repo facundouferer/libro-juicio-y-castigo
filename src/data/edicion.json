@@ -1,10 +1,11 @@
 {
   "note": "Lo escribe `npm run libro`. No editar a mano.",
-  "sources": "b1ec43888fb20ee6092f13e03179cbdb0a1f073927be15babe3c1a0617610de6",
+  "sources": "526679ce39e008b081c34fef794ad18ce1077a14954cb03f1136aa17021ccb0b",
   "editions": {
-    "pdf": "27535360450fdcd8c64aca9e0bbb7039075f1f139213dfbf78ff6f3fbb677a4e",
-    "epub": "eefdbad836812f527ddd343570d2ae7ee27ea5940f53a8c3ea55d9c5205922b2",
+    "pdf": "afb6e4ec8c5269a969e0e24cdfd67fcb916d7352efcce7bb92abb8947c56065c",
+    "epub": "5a0be352d98e55592037715c348b772e21257e4e2c3a237b1f04fc200a4c32d7",
     "libro3d": "e4b99cddc9908a6b4c956276dc4e431c075d24a641faa80f78f39a9672891bf2",
-    "imprenta": "9282676bd73ceab6c3c73782c1638d2f60d846fc35b7412353d0f94db76a5632"
+    "imprenta": "e5a5f0f0a8ac470c1ab4b20143b6ea2ced5f70c3ee86d38191ad037b2bdd2695",
+    "draw": "c5dee414d951781726150ec5ca8b399cb8ff27fb9e3a1aa02c66c2dd049f4ad9"
   }
 }

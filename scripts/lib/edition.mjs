@@ -23,11 +23,13 @@ const SOURCES = [
   'src/images',
   'src/lib',
   'src/styles/print.css',
+  'scripts/lib/odg-extract.mjs',
   'scripts/lib/print-layout.mjs',
   'scripts/lib/render-book.mjs',
   'scripts/build-book-pages.mjs',
   'scripts/build-epub.mjs',
   'scripts/build-imprenta.mjs',
+  'scripts/build-odg.mjs',
   'scripts/build-pdf.mjs',
   'scripts/image-skip.json',
   'scripts/manifest.mjs',
@@ -42,6 +44,8 @@ export const PDF = `public/descargas/${NAME}.pdf`;
 /** The same file as the download, next to the PDF's working files. */
 export const PDF_COPY = `build/pdf/${NAME}.pdf`;
 export const PRINT_SHOP = `build/imprenta/${NAME}-imprenta.pdf`;
+/** The same book as an editable LibreOffice Draw document. */
+export const PRINT_SHOP_ODG = `build/imprenta/${NAME}-editable.odg`;
 
 /** The files each edition is made of. `local` ones are not in git. */
 export const EDITIONS = [
@@ -49,6 +53,7 @@ export const EDITIONS = [
   { id: 'epub', label: 'EPUB', target: `public/descargas/${NAME}.epub` },
   { id: 'libro3d', label: 'Páginas del libro 3D', target: 'public/img/libro' },
   { id: 'imprenta', label: 'PDF de imprenta', target: PRINT_SHOP, local: true },
+  { id: 'draw', label: 'Draw editable de imprenta', target: PRINT_SHOP_ODG, local: true },
 ];
 
 async function filesUnder(target) {

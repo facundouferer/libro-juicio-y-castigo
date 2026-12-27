@@ -19,25 +19,33 @@
  * (Source Sans 3 and Oswald, both under the SIL Open Font License) travel
  * inside it.
  *
+ * There are two copies. `npm run odg` writes draw/, the designer's own, which is
+ * retouched by hand. With `--imprenta` (part of `npm run libro`) the file goes
+ * next to the print-shop PDF, always from the current edition; a copy someone
+ * has saved from LibreOffice there is set aside, never overwritten.
+ *
  * What is retouched in Draw does not travel back: the site, the PDF and the
  * EPUB are still built from src/. The `.odg` is a branch for the designer.
  */
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import path from 'node:path';
 import JSZip from 'jszip';
 import sharp from 'sharp';
 import { chromium } from 'playwright-core';
-import { PDFDocument } from 'pdf-lib';
 import { extractInPage } from './lib/odg-extract.mjs';
+import { PRINT_SHOP_ODG } from './lib/edition.mjs';
 import { BOOK } from '../src/lib/site.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const WORK = path.join(ROOT, 'build', 'pdf');
-const OUT_DIR = path.join(ROOT, 'draw');
-const OUT = path.join(OUT_DIR, 'juicio-y-castigo-en-el-chaco-vol-2.odg');
+const FOR_PRINT_SHOP = process.argv.includes('--imprenta');
+const OUT = path.join(ROOT, FOR_PRINT_SHOP ? PRINT_SHOP_ODG : 'draw/juicio-y-castigo-en-el-chaco-vol-2.odg');
+const OUT_DIR = path.dirname(OUT);
+/** Written in the file's metadata; LibreOffice puts its own name when it saves. */
+const GENERATOR = 'scripts/build-odg.mjs';
 
 /** The page, in points. The same numbers as src/styles/print.css. */
 const MM = 72 / 25.4;
@@ -415,17 +423,18 @@ const GRAPHIC_STYLES = [
 ].join('');
 
 /**
- * The folio the PDF stamps: 8 pt Helvetica, centred on the text box, its
- * baseline 22 pt off the foot. It is a page-number field, so it follows the
+ * The folio the PDF stamps: 8 pt Source Sans 3, centred on the text box, its
+ * line 28.5 pt off the foot (2 pt less here, which is where
+ * LibreOffice sets the same baseline). It is a page-number field, so it follows the
  * pages when they are added, removed or reordered. It sits on every numbered
  * page rather than on the master: LibreOffice 26.8 does not always print a
  * field that lives on a master page.
  */
 const FOLIO_STYLE =
-  '<style:style style:name="Pfolio" style:family="paragraph"><style:paragraph-properties fo:text-align="center"/><style:text-properties style:font-name="Helvetica" fo:font-size="8pt" fo:font-weight="normal" fo:font-style="normal" fo:color="#575c63"/></style:style>';
+  '<style:style style:name="Pfolio" style:family="paragraph"><style:paragraph-properties fo:text-align="center"/><style:text-properties style:font-name="Source Sans 3" fo:font-size="8pt" fo:font-weight="normal" fo:font-style="normal" fo:color="#575c63"/></style:style>';
 function folio(left) {
   return (
-    `<draw:frame draw:style-name="gText" draw:name="Folio" draw:layer="layout" ${box(left, PAGE_H - 22 - 6.7, BOX_W_MM * MM, 10)}>` +
+    `<draw:frame draw:style-name="gText" draw:name="Folio" draw:layer="layout" ${box(left, PAGE_H - 30.57, BOX_W_MM * MM, 10)}>` +
     '<draw:text-box><text:p text:style-name="Pfolio"><text:page-number>&lt;número&gt;</text:page-number></text:p></draw:text-box></draw:frame>'
   );
 }
@@ -453,9 +462,27 @@ ${master('Recto', 'PMrecto')}${master('Verso', 'PMverso')}
 </office:document-styles>`;
 }
 
+/** Moves a copy edited in LibreOffice out of the way, dated, so no work is lost. */
+async function setAsideEdited() {
+  if (!FOR_PRINT_SHOP || !existsSync(OUT)) return;
+  const zip = await JSZip.loadAsync(await readFile(OUT)).catch(() => null);
+  const meta = await zip?.file('meta.xml')?.async('string');
+  if (meta?.includes(`<meta:generator>${GENERATOR}<`)) return;
+  const saved = (await stat(OUT)).mtime.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const aside = OUT.replace(/\.odg$/, `-editado-${saved}.odg`);
+  await rename(OUT, aside);
+  console.log(`La copia editada a mano se conservó en ${path.relative(ROOT, aside)}`);
+}
+
 async function main() {
-  const { pages, items, noFolio } = await measure();
-  const unnumbered = new Set(noFolio);
+  const { pages, items } = await measure();
+  // The PDF deals the photograph pages out between the pages of text after
+  // printing, so what was measured has to be bound in that same order.
+  const binding = path.join(WORK, 'orden.json');
+  if (!existsSync(binding)) throw new Error('Falta el orden de las páginas. Corré primero: npm run pdf');
+  const { order, unnumbered: withoutFolio } = JSON.parse(await readFile(binding, 'utf8'));
+  if (order.length !== pages) throw new Error(`La paginación no coincide con el PDF: ${pages} páginas acá, ${order.length} impresas.`);
+  const unnumbered = new Set(withoutFolio);
 
   const zip = new JSZip();
   zip.file('mimetype', 'application/vnd.oasis.opendocument.graphics', { compression: 'STORE' });
@@ -480,11 +507,11 @@ async function main() {
   for (const item of items) byPage[item.col]?.push(item);
 
   let textBoxes = 0;
-  const drawPages = byPage.map((pageItems, i) => {
+  const drawPages = order.map((printed, i) => {
     const recto = i % 2 === 0;
-    const { body, textBoxes: count } = drawPage(pageItems, recto ? GUTTER : OUTER, HEAD, pictures);
+    const { body, textBoxes: count } = drawPage(byPage[printed], recto ? GUTTER : OUTER, HEAD, pictures);
     textBoxes += count;
-    const number = unnumbered.has(i) ? '' : folio(recto ? GUTTER : OUTER);
+    const number = unnumbered.has(i + 1) ? '' : folio(recto ? GUTTER : OUTER);
     return `<draw:page draw:name="${i + 1}" draw:style-name="dp" draw:master-page-name="${recto ? 'Recto' : 'Verso'}">${body}${number}</draw:page>`;
   });
 
@@ -502,7 +529,6 @@ async function main() {
     manifest.push([`Fonts/${name}`, 'application/x-font-ttf']);
     list.push({ ...face, name });
   }
-  families.set('Helvetica', []);
   const fontDecls = `<office:font-face-decls>${[...families]
     .map(([family, faces]) => {
       const sources = faces
@@ -528,7 +554,7 @@ ${drawPages.join('\n')}
 
   const title = `${BOOK.title} (${BOOK.volume}) — ${BOOK.subtitle}`;
   const meta = `<?xml version="1.0" encoding="UTF-8"?>
-<office:document-meta ${NS}><office:meta><dc:title>${xml(title)}</dc:title><dc:language>es-AR</dc:language><meta:generator>scripts/build-odg.mjs</meta:generator></office:meta></office:document-meta>`;
+<office:document-meta ${NS}><office:meta><dc:title>${xml(title)}</dc:title><dc:language>es-AR</dc:language><meta:generator>${GENERATOR}</meta:generator></office:meta></office:document-meta>`;
   // Tells LibreOffice to keep the typefaces inside the file when it saves it.
   const settings = `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-settings ${NS} xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><office:settings><config:config-item-set config:name="ooo:configuration-settings"><config:config-item config:name="EmbedFonts" config:type="boolean">true</config:config-item><config:config-item config:name="EmbedOnlyUsedFonts" config:type="boolean">true</config:config-item><config:config-item config:name="EmbedLatinScriptFonts" config:type="boolean">true</config:config-item><config:config-item config:name="EmbedAsianScriptFonts" config:type="boolean">false</config:config-item><config:config-item config:name="EmbedComplexScriptFonts" config:type="boolean">false</config:config-item></config:config-item-set></office:settings></office:document-settings>`;
@@ -549,22 +575,13 @@ ${manifest.map(([file, type]) => `<manifest:file-entry manifest:full-path="${xml
 
   await mkdir(OUT_DIR, { recursive: true });
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  await setAsideEdited();
   await writeFile(OUT, bytes);
 
   console.log(`Páginas: ${pages} (${unnumbered.size} sin folio)`);
   console.log(`Cajas de texto: ${textBoxes} · imágenes: ${items.filter((i) => i.type === 'image').length} (${pictures.size} archivos)`);
   console.log(`Tipografías incrustadas: ${manifest.filter(([f]) => f.startsWith('Fonts/')).length}`);
   console.log(`\nDraw → ${path.relative(ROOT, OUT)}  (${(bytes.length / 1024 / 1024).toFixed(1)} MB)`);
-
-  // The PDF is the authority on pagination: the two must have the same pages.
-  const raw = path.join(WORK, 'raw.pdf');
-  if (existsSync(raw)) {
-    const printed = (await PDFDocument.load(await readFile(raw))).getPageCount();
-    if (printed !== pages) {
-      console.error(`\nLa paginación no coincide con el PDF: ${pages} páginas acá, ${printed} impresas.`);
-      process.exitCode = 1;
-    }
-  }
 }
 
 await main();

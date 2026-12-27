@@ -88,7 +88,7 @@ npm run build          # Astro
 npm run check          # verifica que no falte ningún asset ni ninguna imagen
 
 # Después de cualquier cambio de contenido, fotos o maqueta
-npm run libro          # PDF, EPUB, libro 3D e imprenta: siempre la misma edición
+npm run libro          # PDF, EPUB, libro 3D e imprenta (PDF y Draw): siempre la misma edición
 
 # Cada edición por separado (npm run check falla si no coinciden)
 npm run pdf            # A5, 300+ páginas, con folios e índice interno
@@ -127,13 +127,20 @@ El archivo sale como **PDF/X-4** (lo exporta Ghostscript: `brew install ghostscr
 
 ### Edición para LibreOffice Draw
 
-`npm run odg` (después de `npm run pdf`) escribe `draw/juicio-y-castigo-en-el-chaco-vol-2.odg`, que no se publica: el libro completo, una página de Draw por página del PDF, para seguir retocando el diseño a mano. El archivo lleva adentro todo lo que necesita: las fotos y las tipografías (Source Sans 3 y Oswald, ambas con licencia SIL Open Font).
+Hay dos copias, y ninguna se publica en el sitio:
+
+- `build/imprenta/juicio-y-castigo-en-el-chaco-vol-2-editable.odg`, para que la imprenta corrija el texto si hace falta. La genera `npm run libro`, siempre con la edición vigente. Si alguien la editó y guardó ahí mismo, la próxima generación la conserva aparte como `…-editado-<fecha>.odg`.
+- `draw/juicio-y-castigo-en-el-chaco-vol-2.odg`, la que se retoca a mano. Solo la escribe `npm run odg` (después de `npm run pdf`), que la pisa.
+
+Las dos son el libro completo, una página de Draw por página del PDF, para seguir retocando el diseño a mano. Cada archivo lleva adentro todo lo que necesita: las fotos y las tipografías (Source Sans 3 y Oswald, ambas con licencia SIL Open Font).
 
 - El texto corrido de cada página es una sola caja por tramo de párrafos consecutivos: es continuo y se reacomoda al editarlo. Draw no encadena cajas entre páginas, así que el texto no pasa solo de una página a la siguiente.
 - Cada foto es una imagen suelta; filetes y recuadros son líneas y rectángulos.
 - El folio es un campo de número de página: acompaña a las páginas si se agregan, se quitan o se reordenan.
 - Las páginas usan dos páginas maestras, `Recto` y `Verso`, con los márgenes espejados del libro.
-- Los cortes de línea son los del PDF: donde Chrome partió una palabra, el texto lleva un guion opcional. LibreOffice mide la tipografía apenas distinto, de modo que en unas pocas páginas (17 de 322 con LibreOffice 26.8) alguna palabra cambia de renglón dentro de su párrafo.
+- Los cortes de línea son los del PDF: donde Chrome partió una palabra, el texto lleva un guion opcional. LibreOffice mide la tipografía apenas distinto, de modo que en unas pocas páginas (5 de 334 con LibreOffice 26.8) alguna palabra cambia de renglón dentro de su párrafo.
+
+Draw trabaja en RGB: un PDF exportado desde ahí no lleva las marcas de corte, el sangrado ni la conversión a CMYK del PDF de imprenta.
 
 Lo que se retoque en Draw no vuelve al sitio, al PDF ni al EPUB, que se siguen armando desde `src/`.
 

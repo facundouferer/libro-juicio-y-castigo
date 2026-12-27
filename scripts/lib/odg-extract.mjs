@@ -50,8 +50,6 @@ export function extractInPage() {
   };
 
   const items = [];
-  /** Pages that print no folio: blanks, the half title, epigraphs, credits, covers. */
-  const noFolio = new Set();
 
   // ── Type ──────────────────────────────────────────────────────────────────
 
@@ -415,14 +413,6 @@ export function extractInPage() {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return;
 
-    // A courtesy blank that follows a text starts under its last line and runs
-    // over to the next page: the page it leaves blank is the one it ends on.
-    // The blank inside a chronicle is counted where it starts, as the PDF does.
-    if (el.matches('.page-blank, .page-title, .page-citations, .page-colophon, .page-part, .tail-group.is-blank')) {
-      const r = el.matches('.tail-group') ? frags(el)[0] : frags(el).at(-1);
-      if (r) noFolio.add(colOf(r));
-    }
-
     decorate(el, cs);
     if (el.tagName === 'IMG') return image(el, cs);
     if (el.matches('.toc-list > li')) return tocLine(el, cs);
@@ -454,6 +444,5 @@ export function extractInPage() {
   return {
     pages: Math.round(sim.scrollWidth / colWidth),
     items,
-    noFolio: [...noFolio],
   };
 }
